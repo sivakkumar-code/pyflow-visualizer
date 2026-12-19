@@ -25,8 +25,11 @@ It reads your code; it never runs it.
 
 ## What works today
 
-- The extension loads in VS Code and adds one command, **PyFlow: Show**, available while a Python file is open
-  (command palette, or the button in the editor's title bar). For now it reports the file's name and line count.
+- **PyFlow: Show** (command palette, or the button in the editor's title bar, while a Python file is open) runs the
+  analyzer on the file with your Python and reports what it found, for example:
+  `PyFlow: server.py has 2 classes, 9 functions and methods, and 37 calls (6 to code in this file).`
+  Problems are explained in one sentence (file isn't valid Python, no Python found, Python too old, file too big,
+  took too long); technical details go to the **PyFlow** output panel.
 - The **file map** from the analyzer's command line (the extension will run it with your Python from step 03):
 
   ```bash
@@ -45,6 +48,30 @@ It reads your code; it never runs it.
 
   A file that isn't valid Python gives a JSON error with the line and column ([schema](schema/error-1.schema.json)).
   The output is the same on every supported Python (tested on 3.10, 3.12 and 3.14).
+
+## Which Python it uses
+
+1. the `pyflow.pythonPath` setting, if you set one;
+2. otherwise the interpreter selected in the [Python extension](https://marketplace.visualstudio.com/items?itemName=ms-python.python);
+3. otherwise `python3` (`python` on Windows) from your `PATH`.
+
+It must be Python 3.10 or newer. Nothing is installed into it: the analyzer uses the standard library only.
+
+| Setting                 | Default | Means                                                   |
+| ----------------------- | ------- | ------------------------------------------------------- |
+| `pyflow.pythonPath`     | (empty) | the interpreter to use; ignored in untrusted workspaces |
+| `pyflow.timeoutSeconds` | `10`    | how long one file may take before PyFlow gives up       |
+| `pyflow.maxFileSizeKB`  | `1024`  | larger files are not analyzed                           |
+
+## Safety
+
+PyFlow reads your code; it never imports or runs it. Running the analyzer still means starting a Python
+interpreter, so:
+
+- it works only in **trusted workspaces**, and a workspace can't choose the interpreter for you;
+- the analyzer runs from its own folder with `python -B -E -s -S`, so files in your project (a `json.py`, say) can't
+  replace the modules it imports, and `PYTHON*` variables, user site-packages and `.pth` files are ignored;
+- it's started without a shell, so a file name can never be read as a command.
 
 ## How it's built
 
@@ -94,6 +121,7 @@ added and why. `main` is the latest finished step.
 | ✅ 00 | Extension skeleton: one command, strict TypeScript, esbuild, F5 launch                              |
 | ✅ 01 | Quality gates for both languages, tests inside a real VS Code, analyzer skeleton, GitHub Actions CI |
 | ✅ 02 | Analyzer file map: imports, symbols and resolved calls as schema-checked JSON; golden-file tests    |
+| ✅ 03 | The bridge: your interpreter, safe process launch, time and size limits, clear messages             |
 
 ## License
 

@@ -1,6 +1,6 @@
 """Command line for the analyzer. The extension runs it as `python -m pyflow_analyzer ...` with the user's Python.
 
-Every answer is one JSON document on stdout, so the extension can always parse it:
+Every answer is one JSON document on stdout, encoded as UTF-8, so the extension can always parse it:
 - success: the result, exit code 0
 - failure: {"schema": "pyflow.error/1", "error": {"kind": ..., "message": ..., "line": ..., "column": ...}}, exit 1
 """
@@ -8,6 +8,7 @@ Every answer is one JSON document on stdout, so the extension can always parse i
 import argparse
 import json
 import platform
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -71,4 +72,7 @@ def _error(kind: str, message: str, *, line: int | None = None, column: int | No
 
 
 def _print(document: dict[str, Any]) -> None:
-    print(json.dumps(document, ensure_ascii=False))
+    # Always UTF-8, whatever the console's encoding: the extension runs Python with -E (so PYTHONIOENCODING is
+    # ignored), and on Windows the default could be cp1252, which can't print every name or docstring.
+    sys.stdout.buffer.write((json.dumps(document, ensure_ascii=False) + "\n").encode("utf-8"))
+    sys.stdout.flush()

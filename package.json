@@ -52,6 +52,40 @@
           "group": "navigation"
         }
       ]
+    },
+    "configuration": {
+      "title": "PyFlow Visualizer",
+      "properties": {
+        "pyflow.pythonPath": {
+          "type": "string",
+          "default": "",
+          "scope": "resource",
+          "markdownDescription": "Python interpreter that runs PyFlow's analyzer (3.10 or newer). Leave empty to use the interpreter selected in the Python extension, or else `python3` from your `PATH`. Ignored in untrusted workspaces."
+        },
+        "pyflow.timeoutSeconds": {
+          "type": "number",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 120,
+          "description": "How long the analyzer may take for one file before PyFlow gives up."
+        },
+        "pyflow.maxFileSizeKB": {
+          "type": "integer",
+          "default": 1024,
+          "minimum": 1,
+          "maximum": 51200,
+          "description": "Files larger than this (in KB) are not analyzed, so a huge generated file can't slow VS Code down."
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "PyFlow runs a Python interpreter to read your code, so it only works in trusted workspaces.",
+      "restrictedConfigurations": [
+        "pyflow.pythonPath"
+      ]
     }
   },
   "scripts": {

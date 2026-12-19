@@ -27,6 +27,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: actions/setup-python@v7 # the unit and VS Code tests run the real analyzer
+        with:
+          python-version: "3.12"
       - name: Install (exact versions from package-lock.json)
         run: npm ci
       - name: Type check
@@ -58,6 +61,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - uses: actions/setup-python@v7 # the unit and VS Code tests run the real analyzer
+        with:
+          python-version: "3.12"
       - run: npm ci
       - name: Cache the downloaded VS Code
         uses: actions/cache@v6

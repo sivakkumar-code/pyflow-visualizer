@@ -42,14 +42,49 @@ const checks: [string, () => Promise<void>][] = [
     },
   ],
   [
-    "on a Python file it reports the file and its line count",
+    "on a Python file it runs the analyzer and reports what the file contains",
     async () => {
       const document = await open("sample.py");
       assert.equal(document.languageId, "python");
       assert.deepEqual(await runShow(), {
         kind: "info",
-        text: `PyFlow: sample.py (${String(document.lineCount)} lines). Pictures come in a later version.`,
+        text: "PyFlow: sample.py has 0 classes, 1 function or method, and 1 call (1 to code in this file). Pictures come next.",
       });
+    },
+  ],
+  [
+    "on a file that isn't valid Python it says where the error is",
+    async () => {
+      await open("broken.py");
+      const message = await runShow();
+      assert.equal(message?.kind, "warning");
+      assert.match(message.text, /^PyFlow: broken\.py isn't valid Python \(line 2\): /);
+    },
+  ],
+  [
+    "on a new, unsaved Python editor it asks to save first",
+    async () => {
+      const document = await vscode.workspace.openTextDocument({ language: "python", content: "x = 1\n" });
+      await vscode.window.showTextDocument(document);
+      const message = await runShow();
+      assert.equal(message?.kind, "warning");
+      assert.match(message.text, /save Untitled-\d+ first/);
+    },
+  ],
+  [
+    "with a pythonPath setting that doesn't exist it names the setting",
+    async () => {
+      const settings = vscode.workspace.getConfiguration("pyflow");
+      await settings.update("pythonPath", "/no/such/python", vscode.ConfigurationTarget.Global);
+      try {
+        await open("sample.py");
+        assert.deepEqual(await runShow(), {
+          kind: "error",
+          text: 'PyFlow can\'t run the Python set in "pyflow.pythonPath": /no/such/python.',
+        });
+      } finally {
+        await settings.update("pythonPath", undefined, vscode.ConfigurationTarget.Global);
+      }
     },
   ],
   [
