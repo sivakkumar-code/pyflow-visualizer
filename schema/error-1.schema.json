@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sivakkumar-code/pyflow-visualizer/schema/error-1.schema.json",
+  "title": "PyFlow analyzer error, version 1",
+  "description": "What the analyzer prints (with exit code 1) when it can't do what was asked.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "error"],
+  "properties": {
+    "schema": { "const": "pyflow.error/1" },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "message", "line", "column"],
+      "properties": {
+        "kind": {
+          "enum": ["read", "syntax"],
+          "description": "read: the file couldn't be read; syntax: it isn't valid Python"
+        },
+        "message": { "type": "string" },
+        "line": { "type": ["integer", "null"], "minimum": 1 },
+        "column": { "type": ["integer", "null"], "minimum": 0 }
+      }
+    }
+  }
+}

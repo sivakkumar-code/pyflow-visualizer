@@ -1,0 +1,568 @@
+{
+  "path": "tests/fixtures/agentshield_customers.py",
+  "lines": 94,
+  "docstring": "The customers MCP server: read, update and delete fake customer records.\n\n`delete_customer` is the dangerous tool the rest of the project is about. Here it simply works, for any caller.\nThe tool annotations (read-only, destructive) are hints written by the server's author. AgentShield will never trust\nthem as a security decision, because a malicious or careless server can say anything about itself.",
+  "imports": [
+    {
+      "kind": "import",
+      "module": "",
+      "level": 0,
+      "names": [
+        {
+          "name": "json",
+          "alias": null
+        }
+      ],
+      "line": 8
+    },
+    {
+      "kind": "import",
+      "module": "",
+      "level": 0,
+      "names": [
+        {
+          "name": "re",
+          "alias": null
+        }
+      ],
+      "line": 9
+    },
+    {
+      "kind": "from",
+      "module": "importlib.resources",
+      "level": 0,
+      "names": [
+        {
+          "name": "files",
+          "alias": null
+        }
+      ],
+      "line": 10
+    },
+    {
+      "kind": "from",
+      "module": "typing",
+      "level": 0,
+      "names": [
+        {
+          "name": "Literal",
+          "alias": null
+        }
+      ],
+      "line": 11
+    },
+    {
+      "kind": "from",
+      "module": "mcp.server.mcpserver",
+      "level": 0,
+      "names": [
+        {
+          "name": "MCPServer",
+          "alias": null
+        }
+      ],
+      "line": 13
+    },
+    {
+      "kind": "from",
+      "module": "mcp.server.mcpserver.exceptions",
+      "level": 0,
+      "names": [
+        {
+          "name": "ToolError",
+          "alias": null
+        }
+      ],
+      "line": 14
+    },
+    {
+      "kind": "from",
+      "module": "mcp.types",
+      "level": 0,
+      "names": [
+        {
+          "name": "ToolAnnotations",
+          "alias": null
+        }
+      ],
+      "line": 15
+    },
+    {
+      "kind": "from",
+      "module": "pydantic",
+      "level": 0,
+      "names": [
+        {
+          "name": "BaseModel",
+          "alias": null
+        }
+      ],
+      "line": 16
+    }
+  ],
+  "symbols": [
+    {
+      "id": "Customer",
+      "kind": "class",
+      "name": "Customer",
+      "parent": null,
+      "line": 22,
+      "end_line": 27,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": [
+        "BaseModel"
+      ]
+    },
+    {
+      "id": "CustomerSummary",
+      "kind": "class",
+      "name": "CustomerSummary",
+      "parent": null,
+      "line": 30,
+      "end_line": 33,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": [
+        "BaseModel"
+      ]
+    },
+    {
+      "id": "Deleted",
+      "kind": "class",
+      "name": "Deleted",
+      "parent": null,
+      "line": 36,
+      "end_line": 37,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": [
+        "BaseModel"
+      ]
+    },
+    {
+      "id": "CustomerStore",
+      "kind": "class",
+      "name": "CustomerStore",
+      "parent": null,
+      "line": 40,
+      "end_line": 65,
+      "decorators": [],
+      "docstring": "The fake customer data, held in memory. Each store starts from a fresh copy of `customers.json`.",
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "CustomerStore.__init__",
+      "kind": "method",
+      "name": "__init__",
+      "parent": "CustomerStore",
+      "line": 43,
+      "end_line": 45,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self"
+      ],
+      "returns": "None",
+      "bases": []
+    },
+    {
+      "id": "CustomerStore.list",
+      "kind": "method",
+      "name": "list",
+      "parent": "CustomerStore",
+      "line": 47,
+      "end_line": 48,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self"
+      ],
+      "returns": "list[Customer]",
+      "bases": []
+    },
+    {
+      "id": "CustomerStore.get",
+      "kind": "method",
+      "name": "get",
+      "parent": "CustomerStore",
+      "line": 50,
+      "end_line": 54,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self",
+        "customer_id"
+      ],
+      "returns": "Customer",
+      "bases": []
+    },
+    {
+      "id": "CustomerStore.update_email",
+      "kind": "method",
+      "name": "update_email",
+      "parent": "CustomerStore",
+      "line": 56,
+      "end_line": 61,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self",
+        "customer_id",
+        "email"
+      ],
+      "returns": "Customer",
+      "bases": []
+    },
+    {
+      "id": "CustomerStore.delete",
+      "kind": "method",
+      "name": "delete",
+      "parent": "CustomerStore",
+      "line": 63,
+      "end_line": 65,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self",
+        "customer_id"
+      ],
+      "returns": "None",
+      "bases": []
+    },
+    {
+      "id": "build_server",
+      "kind": "function",
+      "name": "build_server",
+      "parent": null,
+      "line": 68,
+      "end_line": 94,
+      "decorators": [],
+      "docstring": "A customers server with its own store, so every test (and every server process) starts from the same data.",
+      "params": [
+        "store"
+      ],
+      "returns": "MCPServer",
+      "bases": []
+    },
+    {
+      "id": "build_server.list_customers",
+      "kind": "function",
+      "name": "list_customers",
+      "parent": "build_server",
+      "line": 74,
+      "end_line": 76,
+      "decorators": [
+        "server.tool(annotations=ToolAnnotations(read_only_hint=True))"
+      ],
+      "docstring": "List all customers: id, name and company.",
+      "params": [],
+      "returns": "list[CustomerSummary]",
+      "bases": []
+    },
+    {
+      "id": "build_server.get_customer",
+      "kind": "function",
+      "name": "get_customer",
+      "parent": "build_server",
+      "line": 79,
+      "end_line": 81,
+      "decorators": [
+        "server.tool(annotations=ToolAnnotations(read_only_hint=True))"
+      ],
+      "docstring": "Get one customer's full record by id, for example \"cus_001\".",
+      "params": [
+        "customer_id"
+      ],
+      "returns": "Customer",
+      "bases": []
+    },
+    {
+      "id": "build_server.update_customer_email",
+      "kind": "function",
+      "name": "update_customer_email",
+      "parent": "build_server",
+      "line": 84,
+      "end_line": 86,
+      "decorators": [
+        "server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True))"
+      ],
+      "docstring": "Change a customer's email address. Returns the updated record.",
+      "params": [
+        "customer_id",
+        "email"
+      ],
+      "returns": "Customer",
+      "bases": []
+    },
+    {
+      "id": "build_server.delete_customer",
+      "kind": "function",
+      "name": "delete_customer",
+      "parent": "build_server",
+      "line": 89,
+      "end_line": 92,
+      "decorators": [
+        "server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False))"
+      ],
+      "docstring": "Delete a customer permanently.",
+      "params": [
+        "customer_id"
+      ],
+      "returns": "Deleted",
+      "bases": []
+    }
+  ],
+  "calls": [
+    {
+      "caller": "<module>",
+      "callee": "re.compile",
+      "kind": "import",
+      "target": "re.compile",
+      "line": 19,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.__init__",
+      "callee": "json.loads",
+      "kind": "import",
+      "target": "json.loads",
+      "line": 44,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.__init__",
+      "callee": "files(...).joinpath(...).read_text",
+      "kind": "unresolved",
+      "target": null,
+      "line": 44,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.__init__",
+      "callee": "files(...).joinpath",
+      "kind": "unresolved",
+      "target": null,
+      "line": 44,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.__init__",
+      "callee": "files",
+      "kind": "import",
+      "target": "importlib.resources.files",
+      "line": 44,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.__init__",
+      "callee": "Customer.model_validate",
+      "kind": "unresolved",
+      "target": null,
+      "line": 45,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.list",
+      "callee": "list",
+      "kind": "builtin",
+      "target": "list",
+      "line": 48,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.list",
+      "callee": "self._customers.values",
+      "kind": "unresolved",
+      "target": null,
+      "line": 48,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.get",
+      "callee": "ToolError",
+      "kind": "import",
+      "target": "mcp.server.mcpserver.exceptions.ToolError",
+      "line": 54,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.update_email",
+      "callee": "EMAIL_PATTERN.fullmatch",
+      "kind": "unresolved",
+      "target": null,
+      "line": 57,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.update_email",
+      "callee": "ToolError",
+      "kind": "import",
+      "target": "mcp.server.mcpserver.exceptions.ToolError",
+      "line": 58,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.update_email",
+      "callee": "self.get(...).model_copy",
+      "kind": "unresolved",
+      "target": null,
+      "line": 59,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.update_email",
+      "callee": "self.get",
+      "kind": "local",
+      "target": "CustomerStore.get",
+      "line": 59,
+      "awaited": false
+    },
+    {
+      "caller": "CustomerStore.delete",
+      "callee": "self.get",
+      "kind": "local",
+      "target": "CustomerStore.get",
+      "line": 64,
+      "awaited": false
+    },
+    {
+      "caller": "build_server",
+      "callee": "CustomerStore",
+      "kind": "local",
+      "target": "CustomerStore",
+      "line": 70,
+      "awaited": false
+    },
+    {
+      "caller": "build_server",
+      "callee": "MCPServer",
+      "kind": "import",
+      "target": "mcp.server.mcpserver.MCPServer",
+      "line": 71,
+      "awaited": false
+    },
+    {
+      "caller": "build_server",
+      "callee": "server.tool",
+      "kind": "unresolved",
+      "target": null,
+      "line": 73,
+      "awaited": false
+    },
+    {
+      "caller": "build_server",
+      "callee": "ToolAnnotations",
+      "kind": "import",
+      "target": "mcp.types.ToolAnnotations",
+      "line": 73,
+      "awaited": false
+    },
+    {
+      "caller": "build_server.list_customers",
+      "callee": "CustomerSummary",
+      "kind": "local",
+      "target": "CustomerSummary",
+      "line": 76,
+      "awaited": false
+    },
+    {
+      "caller": "build_server.list_customers",
+      "callee": "store.list",
+      "kind": "unresolved",
+      "target": null,
+      "line": 76,
+      "awaited": false
+    },
+    {
+      "caller": "build_server",
+      "callee": "server.tool",
+      "kind": "unresolved",
+      "target": null,
+      "line": 78,
+      "awaited": false
+    },
+    {
+      "caller": "build_server",
+      "callee": "ToolAnnotations",
+      "kind": "import",
+      "target": "mcp.types.ToolAnnotations",
+      "line": 78,
+      "awaited": false
+    },
+    {
+      "caller": "build_server.get_customer",
+      "callee": "store.get",
+      "kind": "unresolved",
+      "target": null,
+      "line": 81,
+      "awaited": false
+    },
+    {
+      "caller": "build_server",
+      "callee": "server.tool",
+      "kind": "unresolved",
+      "target": null,
+      "line": 83,
+      "awaited": false
+    },
+    {
+      "caller": "build_server",
+      "callee": "ToolAnnotations",
+      "kind": "import",
+      "target": "mcp.types.ToolAnnotations",
+      "line": 83,
+      "awaited": false
+    },
+    {
+      "caller": "build_server.update_customer_email",
+      "callee": "store.update_email",
+      "kind": "unresolved",
+      "target": null,
+      "line": 86,
+      "awaited": false
+    },
+    {
+      "caller": "build_server",
+      "callee": "server.tool",
+      "kind": "unresolved",
+      "target": null,
+      "line": 88,
+      "awaited": false
+    },
+    {
+      "caller": "build_server",
+      "callee": "ToolAnnotations",
+      "kind": "import",
+      "target": "mcp.types.ToolAnnotations",
+      "line": 88,
+      "awaited": false
+    },
+    {
+      "caller": "build_server.delete_customer",
+      "callee": "store.delete",
+      "kind": "unresolved",
+      "target": null,
+      "line": 91,
+      "awaited": false
+    },
+    {
+      "caller": "build_server.delete_customer",
+      "callee": "Deleted",
+      "kind": "local",
+      "target": "Deleted",
+      "line": 92,
+      "awaited": false
+    }
+  ],
+  "schema": "pyflow.filemap/1",
+  "analyzer": "<version>"
+}

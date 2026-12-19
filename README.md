@@ -27,8 +27,24 @@ It reads your code; it never runs it.
 
 - The extension loads in VS Code and adds one command, **PyFlow: Show**, available while a Python file is open
   (command palette, or the button in the editor's title bar). For now it reports the file's name and line count.
-- The analyzer's command line (`python -m pyflow_analyzer --version`), which the extension will run with your
-  Python from a later step.
+- The **file map** from the analyzer's command line (the extension will run it with your Python from step 03):
+
+  ```bash
+  PYTHONPATH=python python3 -m pyflow_analyzer filemap path/to/file.py
+  ```
+
+  It prints one JSON document ([schema](schema/filemap-1.schema.json)): the file's imports, its classes, functions
+  and methods (with decorators, parameters, docstrings and line ranges), and every call, each marked as one of:
+
+  | Kind         | Means                                                | Example                                                   |
+  | ------------ | ---------------------------------------------------- | --------------------------------------------------------- |
+  | `local`      | a function, method or class defined in this file     | `_log_call(...)`, `self.helper()`                         |
+  | `import`     | something imported, with its full name               | `uuid.uuid4()` → `uuid.uuid4`, `Client()` → `mcp.Client`  |
+  | `builtin`    | a Python builtin                                     | `len(...)`                                                |
+  | `unresolved` | can't be known without running the code: not guessed | `client.call_tool(...)`, a parameter called as a function |
+
+  A file that isn't valid Python gives a JSON error with the line and column ([schema](schema/error-1.schema.json)).
+  The output is the same on every supported Python (tested on 3.10, 3.12 and 3.14).
 
 ## How it's built
 
@@ -77,6 +93,7 @@ added and why. `main` is the latest finished step.
 | ----- | --------------------------------------------------------------------------------------------------- |
 | ✅ 00 | Extension skeleton: one command, strict TypeScript, esbuild, F5 launch                              |
 | ✅ 01 | Quality gates for both languages, tests inside a real VS Code, analyzer skeleton, GitHub Actions CI |
+| ✅ 02 | Analyzer file map: imports, symbols and resolved calls as schema-checked JSON; golden-file tests    |
 
 ## License
 

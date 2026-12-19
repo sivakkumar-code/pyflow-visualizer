@@ -1,0 +1,540 @@
+{
+  "path": "tests/fixtures/edge_cases.py",
+  "lines": 80,
+  "docstring": "Edge cases for the file map: every way a call can be found, resolved, or deliberately left unresolved.",
+  "imports": [
+    {
+      "kind": "import",
+      "module": "",
+      "level": 0,
+      "names": [
+        {
+          "name": "os",
+          "alias": null
+        }
+      ],
+      "line": 3
+    },
+    {
+      "kind": "import",
+      "module": "",
+      "level": 0,
+      "names": [
+        {
+          "name": "os.path",
+          "alias": "osp"
+        }
+      ],
+      "line": 4
+    },
+    {
+      "kind": "import",
+      "module": "",
+      "level": 0,
+      "names": [
+        {
+          "name": "json",
+          "alias": "j"
+        },
+        {
+          "name": "sys",
+          "alias": null
+        }
+      ],
+      "line": 5
+    },
+    {
+      "kind": "from",
+      "module": "collections",
+      "level": 0,
+      "names": [
+        {
+          "name": "OrderedDict",
+          "alias": "OD"
+        }
+      ],
+      "line": 6
+    },
+    {
+      "kind": "from",
+      "module": "",
+      "level": 1,
+      "names": [
+        {
+          "name": "sibling",
+          "alias": null
+        }
+      ],
+      "line": 7
+    },
+    {
+      "kind": "from",
+      "module": "pkg",
+      "level": 2,
+      "names": [
+        {
+          "name": "thing",
+          "alias": "other"
+        }
+      ],
+      "line": 8
+    },
+    {
+      "kind": "from",
+      "module": "typing",
+      "level": 0,
+      "names": [
+        {
+          "name": "*",
+          "alias": null
+        }
+      ],
+      "line": 9
+    }
+  ],
+  "symbols": [
+    {
+      "id": "conditional",
+      "kind": "function",
+      "name": "conditional",
+      "parent": null,
+      "line": 14,
+      "end_line": 14,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": "None",
+      "bases": []
+    },
+    {
+      "id": "conditional",
+      "kind": "function",
+      "name": "conditional",
+      "parent": null,
+      "line": 16,
+      "end_line": 16,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": "None",
+      "bases": []
+    },
+    {
+      "id": "helper",
+      "kind": "function",
+      "name": "helper",
+      "parent": null,
+      "line": 19,
+      "end_line": 20,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "x"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "uses_everything",
+      "kind": "function",
+      "name": "uses_everything",
+      "parent": null,
+      "line": 23,
+      "end_line": 43,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "callback",
+        "items",
+        "args",
+        "key",
+        "kwargs"
+      ],
+      "returns": "list[int]",
+      "bases": []
+    },
+    {
+      "id": "uses_everything.inner",
+      "kind": "function",
+      "name": "inner",
+      "parent": "uses_everything",
+      "line": 38,
+      "end_line": 39,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "later",
+      "kind": "function",
+      "name": "later",
+      "parent": null,
+      "line": 46,
+      "end_line": 47,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "Base",
+      "kind": "class",
+      "name": "Base",
+      "parent": null,
+      "line": 50,
+      "end_line": 50,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "Thing",
+      "kind": "class",
+      "name": "Thing",
+      "parent": null,
+      "line": 54,
+      "end_line": 73,
+      "decorators": [
+        "decorate(helper)"
+      ],
+      "docstring": "A class.",
+      "params": [],
+      "returns": null,
+      "bases": [
+        "Base"
+      ]
+    },
+    {
+      "id": "Thing.method",
+      "kind": "method",
+      "name": "method",
+      "parent": "Thing",
+      "line": 59,
+      "end_line": 63,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "Thing.other_method",
+      "kind": "method",
+      "name": "other_method",
+      "parent": "Thing",
+      "line": 65,
+      "end_line": 65,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "Thing.static",
+      "kind": "method",
+      "name": "static",
+      "parent": "Thing",
+      "line": 68,
+      "end_line": 68,
+      "decorators": [
+        "staticmethod"
+      ],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "Thing.run",
+      "kind": "async_method",
+      "name": "run",
+      "parent": "Thing",
+      "line": 70,
+      "end_line": 73,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "shadowing",
+      "kind": "function",
+      "name": "shadowing",
+      "parent": null,
+      "line": 76,
+      "end_line": 77,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "os"
+      ],
+      "returns": null,
+      "bases": []
+    }
+  ],
+  "calls": [
+    {
+      "caller": "helper",
+      "callee": "len",
+      "kind": "builtin",
+      "target": "len",
+      "line": 20,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "helper",
+      "kind": "local",
+      "target": "helper",
+      "line": 24,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "callback",
+      "kind": "unresolved",
+      "target": null,
+      "line": 25,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "os.path.join",
+      "kind": "import",
+      "target": "os.path.join",
+      "line": 26,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "osp.exists",
+      "kind": "import",
+      "target": "os.path.exists",
+      "line": 27,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "j.dumps",
+      "kind": "import",
+      "target": "json.dumps",
+      "line": 28,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "OD",
+      "kind": "import",
+      "target": "collections.OrderedDict",
+      "line": 29,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "sibling.run",
+      "kind": "import",
+      "target": ".sibling.run",
+      "line": 30,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "other",
+      "kind": "import",
+      "target": "..pkg.thing",
+      "line": 31,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "open",
+      "kind": "unresolved",
+      "target": null,
+      "line": 32,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "print",
+      "kind": "builtin",
+      "target": "print",
+      "line": 33,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "conditional",
+      "kind": "local",
+      "target": "conditional",
+      "line": 34,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "later",
+      "kind": "local",
+      "target": "later",
+      "line": 35,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "<lambda>",
+      "kind": "unresolved",
+      "target": null,
+      "line": 36,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "helper",
+      "kind": "local",
+      "target": "helper",
+      "line": 36,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything.inner",
+      "callee": "helper",
+      "kind": "local",
+      "target": "helper",
+      "line": 39,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "inner",
+      "kind": "local",
+      "target": "uses_everything.inner",
+      "line": 41,
+      "awaited": false
+    },
+    {
+      "caller": "uses_everything",
+      "callee": "items.append",
+      "kind": "unresolved",
+      "target": null,
+      "line": 42,
+      "awaited": false
+    },
+    {
+      "caller": "<module>",
+      "callee": "decorate",
+      "kind": "unresolved",
+      "target": null,
+      "line": 53,
+      "awaited": false
+    },
+    {
+      "caller": "Thing",
+      "callee": "helper",
+      "kind": "local",
+      "target": "helper",
+      "line": 57,
+      "awaited": false
+    },
+    {
+      "caller": "Thing.method",
+      "callee": "self.other_method",
+      "kind": "local",
+      "target": "Thing.other_method",
+      "line": 60,
+      "awaited": false
+    },
+    {
+      "caller": "Thing.method",
+      "callee": "self.missing",
+      "kind": "unresolved",
+      "target": null,
+      "line": 61,
+      "awaited": false
+    },
+    {
+      "caller": "Thing.method",
+      "callee": "Thing.static",
+      "kind": "local",
+      "target": "Thing.static",
+      "line": 62,
+      "awaited": false
+    },
+    {
+      "caller": "Thing.method",
+      "callee": "super(...).method",
+      "kind": "unresolved",
+      "target": null,
+      "line": 63,
+      "awaited": false
+    },
+    {
+      "caller": "Thing.method",
+      "callee": "super",
+      "kind": "builtin",
+      "target": "super",
+      "line": 63,
+      "awaited": false
+    },
+    {
+      "caller": "Thing.run",
+      "callee": "self.method",
+      "kind": "local",
+      "target": "Thing.method",
+      "line": 71,
+      "awaited": true
+    },
+    {
+      "caller": "Thing.run",
+      "callee": "asyncio.sleep",
+      "kind": "unresolved",
+      "target": null,
+      "line": 72,
+      "awaited": true
+    },
+    {
+      "caller": "Thing.run",
+      "callee": "helper",
+      "kind": "local",
+      "target": "helper",
+      "line": 73,
+      "awaited": false
+    },
+    {
+      "caller": "Thing.run",
+      "callee": "range",
+      "kind": "builtin",
+      "target": "range",
+      "line": 73,
+      "awaited": false
+    },
+    {
+      "caller": "shadowing",
+      "callee": "os.getcwd",
+      "kind": "unresolved",
+      "target": null,
+      "line": 77,
+      "awaited": false
+    },
+    {
+      "caller": "<module>",
+      "callee": "uses_everything",
+      "kind": "local",
+      "target": "uses_everything",
+      "line": 80,
+      "awaited": false
+    }
+  ],
+  "schema": "pyflow.filemap/1",
+  "analyzer": "<version>"
+}

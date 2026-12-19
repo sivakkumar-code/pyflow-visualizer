@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sivakkumar-code/pyflow-visualizer/schema/filemap-1.schema.json",
+  "title": "PyFlow file map, version 1",
+  "description": "What one Python file contains and which of its parts call which. Produced by `python -m pyflow_analyzer filemap PATH`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "analyzer", "path", "lines", "docstring", "imports", "symbols", "calls"],
+  "properties": {
+    "schema": { "const": "pyflow.filemap/1" },
+    "analyzer": { "type": "string", "description": "the analyzer version that produced this" },
+    "path": { "type": "string" },
+    "lines": { "type": "integer", "minimum": 0 },
+    "docstring": { "type": ["string", "null"], "description": "the module docstring" },
+    "imports": { "type": "array", "items": { "$ref": "#/$defs/import" } },
+    "symbols": { "type": "array", "items": { "$ref": "#/$defs/symbol" } },
+    "calls": { "type": "array", "items": { "$ref": "#/$defs/call" } }
+  },
+  "$defs": {
+    "line": { "type": "integer", "minimum": 1 },
+    "import": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "module", "level", "names", "line"],
+      "properties": {
+        "kind": { "enum": ["import", "from"] },
+        "module": {
+          "type": "string",
+          "description": "for `from`: the module after `from` (\"\" for `from . import x`); \"\" for plain `import`"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "for `from`: 0 = absolute, 1 = `from .`, 2 = `from ..`"
+        },
+        "names": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "alias"],
+            "properties": {
+              "name": { "type": "string" },
+              "alias": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "line": { "$ref": "#/$defs/line" }
+      }
+    },
+    "symbol": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "parent",
+        "line",
+        "end_line",
+        "decorators",
+        "docstring",
+        "params",
+        "returns",
+        "bases"
+      ],
+      "properties": {
+        "id": { "type": "string", "description": "dotted path inside the file, e.g. Gateway.call_tool" },
+        "kind": { "enum": ["class", "function", "async_function", "method", "async_method"] },
+        "name": { "type": "string" },
+        "parent": {
+          "type": ["string", "null"],
+          "description": "id of the enclosing class or function; null at the top level"
+        },
+        "line": { "$ref": "#/$defs/line" },
+        "end_line": { "$ref": "#/$defs/line" },
+        "decorators": { "type": "array", "items": { "type": "string" } },
+        "docstring": { "type": ["string", "null"] },
+        "params": { "type": "array", "items": { "type": "string" } },
+        "returns": { "type": ["string", "null"], "description": "the return annotation as written" },
+        "bases": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "call": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["caller", "callee", "kind", "target", "line", "awaited"],
+      "properties": {
+        "caller": { "type": "string", "description": "a symbol id, or <module> for top-level code" },
+        "callee": {
+          "type": "string",
+          "description": "the called expression as written, inner call arguments shortened to ..."
+        },
+        "kind": { "enum": ["local", "import", "builtin", "unresolved"] },
+        "target": {
+          "type": ["string", "null"],
+          "description": "local: a symbol id; import: a qualified name; builtin: its name; unresolved: null"
+        },
+        "line": { "$ref": "#/$defs/line" },
+        "awaited": { "type": "boolean" }
+      }
+    }
+  }
+}

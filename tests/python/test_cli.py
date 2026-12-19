@@ -5,17 +5,27 @@ import subprocess
 import sys
 from pathlib import Path
 
+import jsonschema
 import pytest
 
 from pyflow_analyzer import __version__
 from pyflow_analyzer.cli import main
 
-PYTHON_DIR = Path(__file__).resolve().parents[2] / "python"
+ROOT = Path(__file__).resolve().parents[2]
+PYTHON_DIR = ROOT / "python"
+FILEMAP_SCHEMA = json.loads((ROOT / "schema" / "filemap-1.schema.json").read_text())
+ERROR_SCHEMA = json.loads((ROOT / "schema" / "error-1.schema.json").read_text())
+
+
+def run_main(argv: list[str], capsys: pytest.CaptureFixture[str]) -> tuple[int, dict[str, object]]:
+    code = main(argv)
+    out = capsys.readouterr().out
+    assert out.count("\n") == 1, "exactly one JSON document, on one line"
+    return code, json.loads(out)
 
 
 def test_version_is_json_with_analyzer_and_python(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(["--version"]) == 0
-    assert json.loads(capsys.readouterr().out) == {"analyzer": __version__, "python": platform.python_version()}
+    assert run_main(["--version"], capsys) == (0, {"analyzer": __version__, "python": platform.python_version()})
 
 
 def test_no_arguments_prints_usage_and_exits_2(capsys: pytest.CaptureFixture[str]) -> None:
@@ -23,16 +33,64 @@ def test_no_arguments_prints_usage_and_exits_2(capsys: pytest.CaptureFixture[str
     assert capsys.readouterr().out.startswith("usage: pyflow_analyzer")
 
 
+def test_filemap_prints_a_schema_valid_document(capsys: pytest.CaptureFixture[str]) -> None:
+    code, document = run_main(["filemap", str(ROOT / "tests" / "fixtures" / "agentshield_gateway_server.py")], capsys)
+    assert code == 0
+    jsonschema.validate(document, FILEMAP_SCHEMA)
+
+
+def test_filemap_keeps_non_ascii_text_readable(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    source = tmp_path / "accents.py"
+    source.write_text('def café():\n    """Prix: 5 €."""\n', encoding="utf-8")
+    main(["filemap", str(source)])
+    out = capsys.readouterr().out
+    assert "café" in out
+    assert "5 €" in out
+
+
+def test_syntax_error_is_a_json_error_with_its_position(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    broken = tmp_path / "broken.py"
+    broken.write_text("x = 1\ndef broken(:\n    pass\n")
+    code, document = run_main(["filemap", str(broken)], capsys)
+    assert code == 1
+    jsonschema.validate(document, ERROR_SCHEMA)
+    error = document["error"]
+    assert isinstance(error, dict)
+    assert (error["kind"], error["line"]) == ("syntax", 2)
+
+
+def test_null_bytes_are_a_syntax_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    """Python 3.12+ raises SyntaxError for this, older versions ValueError: the answer must be the same."""
+    binary = tmp_path / "binary.py"
+    binary.write_bytes(b"x = 1\x00\n")
+    code, document = run_main(["filemap", str(binary)], capsys)
+    assert code == 1
+    jsonschema.validate(document, ERROR_SCHEMA)
+    error = document["error"]
+    assert isinstance(error, dict)
+    assert error["kind"] == "syntax"
+
+
+def test_missing_file_is_a_json_read_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    code, document = run_main(["filemap", str(tmp_path / "nope.py")], capsys)
+    assert code == 1
+    jsonschema.validate(document, ERROR_SCHEMA)
+    error = document["error"]
+    assert isinstance(error, dict)
+    assert error["kind"] == "read"
+    assert "No such file or directory" in str(error["message"])
+
+
 def test_runs_as_a_module_from_the_python_folder_without_installing() -> None:
     """How the extension will run it: PYTHONPATH pointing at the shipped python/ folder, nothing pip-installed."""
     env = {**os.environ, "PYTHONPATH": str(PYTHON_DIR)}
     result = subprocess.run(
-        [sys.executable, "-m", "pyflow_analyzer", "--version"],
+        [sys.executable, "-m", "pyflow_analyzer", "filemap", str(ROOT / "tests" / "fixtures" / "edge_cases.py")],
         capture_output=True,
         text=True,
         check=False,
         env=env,
-        cwd=PYTHON_DIR.parent,
+        cwd=ROOT,
     )
     assert result.returncode == 0, result.stderr
-    assert json.loads(result.stdout)["analyzer"] == __version__
+    assert json.loads(result.stdout)["schema"] == "pyflow.filemap/1"

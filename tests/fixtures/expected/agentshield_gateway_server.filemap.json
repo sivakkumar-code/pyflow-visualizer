@@ -1,0 +1,737 @@
+{
+  "path": "tests/fixtures/agentshield_gateway_server.py",
+  "lines": 156,
+  "docstring": "The pass-through gateway: agents connect here, and every tool call is forwarded to the upstream server that owns it.\n\n```\nagent ──MCP──► gateway ──MCP──► upstream \"customers\"   (tools listed as customers__get_customer, ...)\n                       ──MCP──► upstream \"payments\"    (from step 10)\n```\n\nStep 03 has no security: every call is forwarded. It adds what every later check needs:\n- one place every call passes through,\n- tool names that say which upstream owns them,\n- a correlation ID on every call: in the gateway's log, sent upstream in the request's `_meta`, and returned to the\n  agent in the result's `_meta`, which replaces the upstream's (the SDK then adds the gateway's own serverInfo).\n\nOne new upstream connection per request. It costs a few local round trips, but nothing is shared between agents,\nand an upstream that restarts just works. (The benchmark in step 17 measures the cost.)",
+  "imports": [
+    {
+      "kind": "import",
+      "module": "",
+      "level": 0,
+      "names": [
+        {
+          "name": "logging",
+          "alias": null
+        }
+      ],
+      "line": 18
+    },
+    {
+      "kind": "import",
+      "module": "",
+      "level": 0,
+      "names": [
+        {
+          "name": "time",
+          "alias": null
+        }
+      ],
+      "line": 19
+    },
+    {
+      "kind": "import",
+      "module": "",
+      "level": 0,
+      "names": [
+        {
+          "name": "uuid",
+          "alias": null
+        }
+      ],
+      "line": 20
+    },
+    {
+      "kind": "from",
+      "module": "collections.abc",
+      "level": 0,
+      "names": [
+        {
+          "name": "Sequence",
+          "alias": null
+        }
+      ],
+      "line": 21
+    },
+    {
+      "kind": "from",
+      "module": "dataclasses",
+      "level": 0,
+      "names": [
+        {
+          "name": "dataclass",
+          "alias": null
+        }
+      ],
+      "line": 22
+    },
+    {
+      "kind": "from",
+      "module": "typing",
+      "level": 0,
+      "names": [
+        {
+          "name": "Any",
+          "alias": null
+        },
+        {
+          "name": "cast",
+          "alias": null
+        }
+      ],
+      "line": 23
+    },
+    {
+      "kind": "from",
+      "module": "mcp",
+      "level": 0,
+      "names": [
+        {
+          "name": "Client",
+          "alias": null
+        },
+        {
+          "name": "MCPError",
+          "alias": null
+        }
+      ],
+      "line": 25
+    },
+    {
+      "kind": "from",
+      "module": "mcp.server",
+      "level": 0,
+      "names": [
+        {
+          "name": "Server",
+          "alias": null
+        }
+      ],
+      "line": 26
+    },
+    {
+      "kind": "from",
+      "module": "mcp.server.context",
+      "level": 0,
+      "names": [
+        {
+          "name": "ServerRequestContext",
+          "alias": null
+        }
+      ],
+      "line": 27
+    },
+    {
+      "kind": "from",
+      "module": "mcp.server.mcpserver",
+      "level": 0,
+      "names": [
+        {
+          "name": "MCPServer",
+          "alias": null
+        }
+      ],
+      "line": 28
+    },
+    {
+      "kind": "from",
+      "module": "mcp.types",
+      "level": 0,
+      "names": [
+        {
+          "name": "INVALID_PARAMS",
+          "alias": null
+        },
+        {
+          "name": "CallToolRequestParams",
+          "alias": null
+        },
+        {
+          "name": "CallToolResult",
+          "alias": null
+        },
+        {
+          "name": "ListToolsResult",
+          "alias": null
+        },
+        {
+          "name": "PaginatedRequestParams",
+          "alias": null
+        },
+        {
+          "name": "RequestParamsMeta",
+          "alias": null
+        },
+        {
+          "name": "TextContent",
+          "alias": null
+        },
+        {
+          "name": "Tool",
+          "alias": null
+        }
+      ],
+      "line": 29
+    },
+    {
+      "kind": "from",
+      "module": "starlette.applications",
+      "level": 0,
+      "names": [
+        {
+          "name": "Starlette",
+          "alias": null
+        }
+      ],
+      "line": 39
+    },
+    {
+      "kind": "from",
+      "module": "starlette.requests",
+      "level": 0,
+      "names": [
+        {
+          "name": "Request",
+          "alias": null
+        }
+      ],
+      "line": 40
+    },
+    {
+      "kind": "from",
+      "module": "starlette.responses",
+      "level": 0,
+      "names": [
+        {
+          "name": "JSONResponse",
+          "alias": null
+        }
+      ],
+      "line": 41
+    },
+    {
+      "kind": "from",
+      "module": "starlette.routing",
+      "level": 0,
+      "names": [
+        {
+          "name": "Route",
+          "alias": null
+        }
+      ],
+      "line": 42
+    },
+    {
+      "kind": "from",
+      "module": "agentshield",
+      "level": 0,
+      "names": [
+        {
+          "name": "__version__",
+          "alias": null
+        }
+      ],
+      "line": 44
+    },
+    {
+      "kind": "from",
+      "module": "agentshield.errors",
+      "level": 0,
+      "names": [
+        {
+          "name": "first_leaf",
+          "alias": null
+        },
+        {
+          "name": "is_mcp_connection_failure",
+          "alias": null
+        }
+      ],
+      "line": 45
+    },
+    {
+      "kind": "from",
+      "module": "agentshield.gateway",
+      "level": 0,
+      "names": [
+        {
+          "name": "CORRELATION_ID_KEY",
+          "alias": null
+        }
+      ],
+      "line": 46
+    }
+  ],
+  "symbols": [
+    {
+      "id": "Upstream",
+      "kind": "class",
+      "name": "Upstream",
+      "parent": null,
+      "line": 54,
+      "end_line": 56,
+      "decorators": [
+        "dataclass(frozen=True)"
+      ],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "Gateway",
+      "kind": "class",
+      "name": "Gateway",
+      "parent": null,
+      "line": 59,
+      "end_line": 109,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "Gateway.__init__",
+      "kind": "method",
+      "name": "__init__",
+      "parent": "Gateway",
+      "line": 60,
+      "end_line": 61,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self",
+        "upstreams"
+      ],
+      "returns": "None",
+      "bases": []
+    },
+    {
+      "id": "Gateway.list_tools",
+      "kind": "async_method",
+      "name": "list_tools",
+      "parent": "Gateway",
+      "line": 63,
+      "end_line": 81,
+      "decorators": [],
+      "docstring": "Every upstream's tools, renamed `<upstream>__<tool>`. An upstream that is down is left out, not fatal.",
+      "params": [
+        "self",
+        "_ctx",
+        "_params"
+      ],
+      "returns": "ListToolsResult",
+      "bases": []
+    },
+    {
+      "id": "Gateway.call_tool",
+      "kind": "async_method",
+      "name": "call_tool",
+      "parent": "Gateway",
+      "line": 83,
+      "end_line": 109,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self",
+        "_ctx",
+        "params"
+      ],
+      "returns": "CallToolResult",
+      "bases": []
+    },
+    {
+      "id": "_all_tools",
+      "kind": "async_function",
+      "name": "_all_tools",
+      "parent": null,
+      "line": 112,
+      "end_line": 122,
+      "decorators": [],
+      "docstring": "Every page of an upstream's tool list.",
+      "params": [
+        "upstream"
+      ],
+      "returns": "list[Tool]",
+      "bases": []
+    },
+    {
+      "id": "_error_result",
+      "kind": "function",
+      "name": "_error_result",
+      "parent": null,
+      "line": 125,
+      "end_line": 126,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "message"
+      ],
+      "returns": "CallToolResult",
+      "bases": []
+    },
+    {
+      "id": "_log_call",
+      "kind": "function",
+      "name": "_log_call",
+      "parent": null,
+      "line": 129,
+      "end_line": 133,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "correlation_id",
+        "tool",
+        "outcome",
+        "started"
+      ],
+      "returns": "None",
+      "bases": []
+    },
+    {
+      "id": "build_gateway",
+      "kind": "function",
+      "name": "build_gateway",
+      "parent": null,
+      "line": 136,
+      "end_line": 144,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "upstreams"
+      ],
+      "returns": "Server[Any]",
+      "bases": []
+    },
+    {
+      "id": "_health",
+      "kind": "async_function",
+      "name": "_health",
+      "parent": null,
+      "line": 147,
+      "end_line": 149,
+      "decorators": [],
+      "docstring": "Liveness only: the gateway process is up. It does not check the upstreams.",
+      "params": [
+        "_request"
+      ],
+      "returns": "JSONResponse",
+      "bases": []
+    },
+    {
+      "id": "build_gateway_app",
+      "kind": "function",
+      "name": "build_gateway_app",
+      "parent": null,
+      "line": 152,
+      "end_line": 156,
+      "decorators": [],
+      "docstring": "The gateway as an ASGI app: MCP at `/mcp`, liveness at `/health`.",
+      "params": [
+        "upstreams",
+        "host"
+      ],
+      "returns": "Starlette",
+      "bases": []
+    }
+  ],
+  "calls": [
+    {
+      "caller": "<module>",
+      "callee": "logging.getLogger",
+      "kind": "import",
+      "target": "logging.getLogger",
+      "line": 48,
+      "awaited": false
+    },
+    {
+      "caller": "<module>",
+      "callee": "dataclass",
+      "kind": "import",
+      "target": "dataclasses.dataclass",
+      "line": 53,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.list_tools",
+      "callee": "self._upstreams.values",
+      "kind": "unresolved",
+      "target": null,
+      "line": 68,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.list_tools",
+      "callee": "_all_tools",
+      "kind": "local",
+      "target": "_all_tools",
+      "line": 70,
+      "awaited": true
+    },
+    {
+      "caller": "Gateway.list_tools",
+      "callee": "is_mcp_connection_failure",
+      "kind": "import",
+      "target": "agentshield.errors.is_mcp_connection_failure",
+      "line": 72,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.list_tools",
+      "callee": "logger.warning",
+      "kind": "unresolved",
+      "target": null,
+      "line": 74,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.list_tools",
+      "callee": "type",
+      "kind": "builtin",
+      "target": "type",
+      "line": 75,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.list_tools",
+      "callee": "first_leaf",
+      "kind": "import",
+      "target": "agentshield.errors.first_leaf",
+      "line": 75,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.list_tools",
+      "callee": "tool.model_copy",
+      "kind": "unresolved",
+      "target": null,
+      "line": 79,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.list_tools",
+      "callee": "ListToolsResult",
+      "kind": "import",
+      "target": "mcp.types.ListToolsResult",
+      "line": 81,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "uuid.uuid4",
+      "kind": "import",
+      "target": "uuid.uuid4",
+      "line": 84,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "time.perf_counter",
+      "kind": "import",
+      "target": "time.perf_counter",
+      "line": 85,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "params.name.partition",
+      "kind": "unresolved",
+      "target": null,
+      "line": 86,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "self._upstreams.get",
+      "kind": "unresolved",
+      "target": null,
+      "line": 87,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "_log_call",
+      "kind": "local",
+      "target": "_log_call",
+      "line": 89,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "MCPError",
+      "kind": "import",
+      "target": "mcp.MCPError",
+      "line": 90,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "cast",
+      "kind": "import",
+      "target": "typing.cast",
+      "line": 94,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "Client",
+      "kind": "import",
+      "target": "mcp.Client",
+      "line": 96,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "client.call_tool",
+      "kind": "unresolved",
+      "target": null,
+      "line": 97,
+      "awaited": true
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "is_mcp_connection_failure",
+      "kind": "import",
+      "target": "agentshield.errors.is_mcp_connection_failure",
+      "line": 100,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "_error_result",
+      "kind": "local",
+      "target": "_error_result",
+      "line": 103,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "type",
+      "kind": "builtin",
+      "target": "type",
+      "line": 104,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "first_leaf",
+      "kind": "import",
+      "target": "agentshield.errors.first_leaf",
+      "line": 104,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "_log_call",
+      "kind": "local",
+      "target": "_log_call",
+      "line": 106,
+      "awaited": false
+    },
+    {
+      "caller": "Gateway.call_tool",
+      "callee": "result.model_copy",
+      "kind": "unresolved",
+      "target": null,
+      "line": 109,
+      "awaited": false
+    },
+    {
+      "caller": "_all_tools",
+      "callee": "Client",
+      "kind": "import",
+      "target": "mcp.Client",
+      "line": 116,
+      "awaited": false
+    },
+    {
+      "caller": "_all_tools",
+      "callee": "client.list_tools",
+      "kind": "unresolved",
+      "target": null,
+      "line": 118,
+      "awaited": true
+    },
+    {
+      "caller": "_error_result",
+      "callee": "CallToolResult",
+      "kind": "import",
+      "target": "mcp.types.CallToolResult",
+      "line": 126,
+      "awaited": false
+    },
+    {
+      "caller": "_error_result",
+      "callee": "TextContent",
+      "kind": "import",
+      "target": "mcp.types.TextContent",
+      "line": 126,
+      "awaited": false
+    },
+    {
+      "caller": "_log_call",
+      "callee": "time.perf_counter",
+      "kind": "import",
+      "target": "time.perf_counter",
+      "line": 130,
+      "awaited": false
+    },
+    {
+      "caller": "_log_call",
+      "callee": "logger.info",
+      "kind": "unresolved",
+      "target": null,
+      "line": 131,
+      "awaited": false
+    },
+    {
+      "caller": "build_gateway",
+      "callee": "Gateway",
+      "kind": "local",
+      "target": "Gateway",
+      "line": 137,
+      "awaited": false
+    },
+    {
+      "caller": "build_gateway",
+      "callee": "Server",
+      "kind": "import",
+      "target": "mcp.server.Server",
+      "line": 138,
+      "awaited": false
+    },
+    {
+      "caller": "_health",
+      "callee": "JSONResponse",
+      "kind": "import",
+      "target": "starlette.responses.JSONResponse",
+      "line": 149,
+      "awaited": false
+    },
+    {
+      "caller": "build_gateway_app",
+      "callee": "build_gateway(...).streamable_http_app",
+      "kind": "unresolved",
+      "target": null,
+      "line": 154,
+      "awaited": false
+    },
+    {
+      "caller": "build_gateway_app",
+      "callee": "build_gateway",
+      "kind": "local",
+      "target": "build_gateway",
+      "line": 154,
+      "awaited": false
+    },
+    {
+      "caller": "build_gateway_app",
+      "callee": "Route",
+      "kind": "import",
+      "target": "starlette.routing.Route",
+      "line": 155,
+      "awaited": false
+    }
+  ],
+  "schema": "pyflow.filemap/1",
+  "analyzer": "<version>"
+}

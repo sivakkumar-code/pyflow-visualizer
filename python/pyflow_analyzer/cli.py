@@ -1,14 +1,21 @@
 """Command line for the analyzer. The extension runs it as `python -m pyflow_analyzer ...` with the user's Python.
 
-python -m pyflow_analyzer --version       prints the analyzer version and the Python running it, as JSON
+Every answer is one JSON document on stdout, so the extension can always parse it:
+- success: the result, exit code 0
+- failure: {"schema": "pyflow.error/1", "error": {"kind": ..., "message": ..., "line": ..., "column": ...}}, exit 1
 """
 
 import argparse
 import json
 import platform
 from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
 
 from pyflow_analyzer import __version__
+from pyflow_analyzer.filemap import analyze_source
+
+ERROR_SCHEMA = "pyflow.error/1"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -19,15 +26,49 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--version", action="store_true", help="print the analyzer and Python versions as JSON (the extension's probe)"
     )
+    commands = parser.add_subparsers(dest="command")
+
+    # python -m pyflow_analyzer filemap src/agentshield/gateway/server.py
+    filemap = commands.add_parser("filemap", help="imports, classes, functions and calls of one file, as JSON")
+    filemap.add_argument("path", type=Path, help="the Python file to read")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the analyzer. Returns the process exit code."""
-    args = build_parser().parse_args(argv)
+    parser = build_parser()
+    args = parser.parse_args(argv)
     if args.version:
         # JSON, not text: the extension reads this to check that the selected Python can run the analyzer.
-        print(json.dumps({"analyzer": __version__, "python": platform.python_version()}))
+        _print({"analyzer": __version__, "python": platform.python_version()})
         return 0
-    build_parser().print_usage()
+    if args.command == "filemap":
+        return _filemap(args.path)
+    parser.print_usage()
     return 2
+
+
+def _filemap(path: Path) -> int:
+    try:
+        source = path.read_bytes()  # bytes: Python itself then honours a `# -*- coding: ... -*-` line
+    except OSError as error:
+        return _error("read", f"cannot read {path}: {error.strerror or error}")
+    try:
+        result = analyze_source(source, str(path))
+    except SyntaxError as error:
+        return _error("syntax", error.msg, line=error.lineno, column=error.offset)
+    # Null bytes in the source: ValueError on Python 3.10/3.11, SyntaxError from 3.12. Only the 3.10 CI job reaches
+    # this branch, so it's left out of coverage on newer Pythons.
+    except ValueError as error:  # pragma: no cover
+        return _error("syntax", str(error))
+    _print(result.to_json())
+    return 0
+
+
+def _error(kind: str, message: str, *, line: int | None = None, column: int | None = None) -> int:
+    _print({"schema": ERROR_SCHEMA, "error": {"kind": kind, "message": message, "line": line, "column": column}})
+    return 1
+
+
+def _print(document: dict[str, Any]) -> None:
+    print(json.dumps(document, ensure_ascii=False))

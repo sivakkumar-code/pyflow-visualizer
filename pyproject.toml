@@ -21,6 +21,7 @@ dependencies = [] # standard library only: the analyzer runs in the user's envir
 test = [
     "pytest>=8.3",
     "pytest-cov>=6.0",
+    "jsonschema>=4.23", # checks the analyzer's JSON against schema/*.schema.json
 ]
 # the full development toolchain, used on the newest Python. Not installed on 3.10: some of these tools' own
 # dependencies have security fixes only for Python 3.11+ (filelock: fixed versions require >=3.11), and users never
@@ -31,6 +32,7 @@ dev = [
     "mypy>=1.13",
     "pre-commit>=4.0",
     "pip-audit>=2.7",
+    "types-jsonschema>=4.23", # type hints for jsonschema, for mypy
 ]
 
 [tool.hatch.build.targets.wheel]
@@ -45,8 +47,8 @@ addopts = "-ra --strict-markers"
 line-length = 120
 target-version = "py310" # the oldest Python the analyzer must run on
 src = ["python", "tests/python"]
-# sample files the extension is tested ON: input data, deliberately plain, not held to our style rules
-extend-exclude = ["tests/extension/workspace"]
+# sample files the extension and analyzer are tested ON: input data, not held to our style rules
+extend-exclude = ["tests/extension/workspace", "tests/fixtures"]
 
 [tool.ruff.lint]
 select = [

@@ -7,3 +7,4 @@ docs/
 ROADMAP.md
 package-lock.json
 .venv/
+tests/fixtures/expected/
