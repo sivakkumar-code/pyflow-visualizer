@@ -1,0 +1,65 @@
+{
+  "name": "pyflow-visualizer",
+  "displayName": "PyFlow Visualizer",
+  "description": "See a Python file as pictures you can click: a map of the file, a flowchart of each function, and the calls between files.",
+  "version": "0.0.1",
+  "publisher": "sivakkumar-code",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sivakkumar-code/pyflow-visualizer.git"
+  },
+  "engines": {
+    "vscode": "^1.140.0"
+  },
+  "categories": [
+    "Visualization",
+    "Programming Languages"
+  ],
+  "keywords": [
+    "python",
+    "flowchart",
+    "call graph",
+    "code map",
+    "visualization"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "pyflow.show",
+        "title": "Show",
+        "category": "PyFlow"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "pyflow.show",
+          "when": "editorLangId == python"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "pyflow.show",
+          "when": "editorLangId == python",
+          "group": "navigation"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "package": "node esbuild.mjs --production",
+    "vscode:prepublish": "npm run typecheck && npm run package"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "1.140.0",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.1.2"
+  }
+}

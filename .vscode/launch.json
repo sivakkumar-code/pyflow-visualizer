@@ -1,0 +1,14 @@
+{
+  // F5: build the extension, then open a second VS Code window ("Extension Development Host") with it loaded.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Run PyFlow Visualizer",
+      "type": "extensionHost",
+      "request": "launch",
+      "args": ["--extensionDevelopmentPath=${workspaceFolder}"],
+      "outFiles": ["${workspaceFolder}/dist/**/*.js"],
+      "preLaunchTask": "npm: build"
+    }
+  ]
+}

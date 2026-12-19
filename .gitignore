@@ -1,0 +1,31 @@
+# node / build output
+node_modules/
+dist/
+out/
+*.vsix
+.vscode-test/
+
+# python (the analyzer, from step 02)
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# secrets
+.env
+.env.*
+
+# private notes: kept locally, not published
+docs/
+ROADMAP.md
+
+# editors / OS: personal settings stay local; the shared launch/tasks files are committed
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+.idea/
+.DS_Store
