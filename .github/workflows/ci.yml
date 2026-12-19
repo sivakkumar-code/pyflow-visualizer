@@ -71,21 +71,19 @@ jobs:
           VSCODE_TEST_VERSION: ${{ matrix.vscode }}
 
   # ---------- the Python analyzer ----------
+  # The full toolchain, on the Python we develop with. mypy (python_version = "3.10") and ruff (target-version =
+  # "py310") already check the code against the oldest supported Python from here.
   analyzer:
-    name: analyzer (Python ${{ matrix.python-version }})
+    name: analyzer (Python 3.14, full checks)
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.10", "3.14"] # the oldest Python the analyzer must run on, and the newest
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-python@v7
         with:
-          python-version: ${{ matrix.python-version }}
+          python-version: "3.14"
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install
@@ -103,16 +101,38 @@ jobs:
       - name: Known vulnerabilities in dev dependencies (pip-audit)
         run: pip-audit --skip-editable
 
+  # Does the analyzer actually run on the oldest Python it supports? Tests only: users never install our dev tools,
+  # and some of those tools' dependencies have security fixes only for Python 3.11+ (see pyproject.toml).
+  analyzer-oldest-python:
+    name: analyzer (Python 3.10, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install (test tools only)
+        run: |
+          python -m pip install --upgrade pip setuptools
+          python -m pip install -e ".[test]"
+      - name: Tests + coverage
+        run: pytest --cov --cov-report=term-missing
+
   # one stable check name for branch protection, whatever the jobs above become
   ci-ok:
     name: ci-ok
     if: always()
-    needs: [extension-checks, extension-in-vscode, analyzer]
+    needs: [extension-checks, extension-in-vscode, analyzer, analyzer-oldest-python]
     runs-on: ubuntu-latest
     steps:
       - name: All jobs passed
         run: |
-          for result in "${{ needs.extension-checks.result }}" "${{ needs.extension-in-vscode.result }}" "${{ needs.analyzer.result }}"; do
+          for result in "${{ needs.extension-checks.result }}" "${{ needs.extension-in-vscode.result }}" "${{ needs.analyzer.result }}" "${{ needs.analyzer-oldest-python.result }}"; do
             if [ "$result" != "success" ]; then
               echo "a required job ended with: $result"
               exit 1

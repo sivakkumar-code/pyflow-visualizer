@@ -17,9 +17,16 @@ authors = [{ name = "Sivakkumar" }]
 dependencies = [] # standard library only: the analyzer runs in the user's environment
 
 [project.optional-dependencies]
-dev = [
+# just enough to prove the analyzer works on a given Python (CI runs this on the oldest supported, 3.10)
+test = [
     "pytest>=8.3",
     "pytest-cov>=6.0",
+]
+# the full development toolchain, used on the newest Python. Not installed on 3.10: some of these tools' own
+# dependencies have security fixes only for Python 3.11+ (filelock: fixed versions require >=3.11), and users never
+# install any of them; the analyzer itself is standard library only.
+dev = [
+    "pyflow-analyzer[test]",
     "ruff>=0.8",
     "mypy>=1.13",
     "pre-commit>=4.0",

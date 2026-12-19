@@ -65,7 +65,8 @@ any `.py` file there and run **PyFlow: Show** (Cmd+Shift+P / Ctrl+Shift+P).
 | `.venv/bin/pytest --cov` | analyzer tests + coverage (must stay ≥ 90%)                         |
 
 CI runs all of these on every push: the extension inside VS Code 1.140.0 (the oldest supported) and the latest
-release, the analyzer on Python 3.10 and 3.14, plus `npm audit` and `pip-audit`.
+release, every analyzer check on Python 3.14, the analyzer's tests on Python 3.10 (the oldest supported), plus
+`npm audit` and `pip-audit`.
 
 ## How this repo is built: one step per branch
 
