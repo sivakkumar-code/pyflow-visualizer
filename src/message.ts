@@ -16,6 +16,6 @@ export function showMessage(editor: EditorInfo | undefined): ShowMessage {
   if (editor.languageId !== "python") {
     return { kind: "warning", text: `PyFlow works on Python files. ${editor.fileName} is ${editor.languageId}.` };
   }
-  const lines = editor.lineCount === 1 ? "1 line" : `${editor.lineCount} lines`;
+  const lines = editor.lineCount === 1 ? "1 line" : `${String(editor.lineCount)} lines`;
   return { kind: "info", text: `PyFlow: ${editor.fileName} (${lines}). Pictures come in a later version.` };
 }

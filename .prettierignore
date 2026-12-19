@@ -1,0 +1,9 @@
+dist/
+out/
+coverage/
+.vscode-test/
+node_modules/
+docs/
+ROADMAP.md
+package-lock.json
+.venv/

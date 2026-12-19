@@ -24,6 +24,11 @@
     "visualization"
   ],
   "main": "./dist/extension.js",
+  "files": [
+    "dist/extension.js",
+    "python/pyflow_analyzer/*.py",
+    "LICENSE"
+  ],
   "activationEvents": [],
   "contributes": {
     "commands": [
@@ -53,13 +58,32 @@
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
     "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "build:tests": "esbuild tests/extension/suite.ts --bundle --platform=node --format=cjs --target=node22 --external:vscode --outfile=out/tests/extension/suite.js --log-level=warning",
+    "test:extension": "npm run build && npm run build:tests && node tests/extension/runTest.mjs",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test:coverage",
     "package": "node esbuild.mjs --production",
     "vscode:prepublish": "npm run typecheck && npm run package"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.0.0",
     "@types/vscode": "1.140.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vscode/test-electron": "^4.0.0",
     "esbuild": "^0.28.2",
-    "typescript": "^7.1.2"
+    "eslint": "^10.17.0",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.76.0",
+    "vitest": "^5.1.2"
+  },
+  "allowScripts": {
+    "esbuild": false,
+    "fsevents": false
   }
 }

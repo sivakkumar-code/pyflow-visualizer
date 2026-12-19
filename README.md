@@ -1,5 +1,11 @@
 # PyFlow Visualizer
 
+[![CI](https://github.com/sivakkumar-code/pyflow-visualizer/actions/workflows/ci.yml/badge.svg)](https://github.com/sivakkumar-code/pyflow-visualizer/actions/workflows/ci.yml)
+![VS Code](https://img.shields.io/badge/VS%20Code-1.140%2B-blue)
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![TypeScript: strict](https://img.shields.io/badge/TypeScript-strict-informational)
+![License: MIT](https://img.shields.io/badge/license-MIT-green)
+
 See a Python file as pictures you can click: a map of what's in the file, a flowchart of the function under your
 cursor, and the calls between files. A VS Code extension for reading unfamiliar Python faster.
 
@@ -7,11 +13,11 @@ cursor, and the calls between files. A VS Code extension for reading unfamiliar 
 
 ## What it will show
 
-| View | Shows |
-|---|---|
-| File map | the file's imports, classes, functions, and which of them call each other |
+| View               | Shows                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| File map           | the file's imports, classes, functions, and which of them call each other          |
 | Function flowchart | the function under your cursor: if/else, loops, try/except, every return and raise |
-| Call graph | calls across the project's files, with guesses clearly marked as guesses |
+| Call graph         | calls across the project's files, with guesses clearly marked as guesses           |
 
 Click any box to jump to its line. The pictures redraw when you save, and follow the file you're in.
 
@@ -21,24 +27,55 @@ It reads your code; it never runs it.
 
 - The extension loads in VS Code and adds one command, **PyFlow: Show**, available while a Python file is open
   (command palette, or the button in the editor's title bar). For now it reports the file's name and line count.
+- The analyzer's command line (`python -m pyflow_analyzer --version`), which the extension will run with your
+  Python from a later step.
 
-## Try it (development)
+## How it's built
 
-Requires Node.js 22+ and VS Code 1.140+.
-
-```bash
-npm install
-npm run build
+```
+VS Code ── extension (TypeScript, src/) ── runs ──► analyzer (Python, python/pyflow_analyzer/) ── JSON ──► pictures
 ```
 
-Then open this folder in VS Code and press **F5**. A second VS Code window opens with the extension loaded. Open
-any `.py` file there and run **PyFlow: Show** from the command palette (Cmd+Shift+P / Ctrl+Shift+P).
+- **Extension:** TypeScript, bundled with esbuild into one file.
+- **Analyzer:** Python standard library only (`ast`), Python 3.10+, so it runs on your own interpreter with nothing to
+  install.
 
-| Command | Does |
-|---|---|
-| `npm run build` | bundle `src/` into `dist/extension.js` |
-| `npm run watch` | rebuild on every save |
-| `npm run typecheck` | strict TypeScript check, no output files |
+## Development
+
+Requires Node.js 24 (`nvm use` reads `.nvmrc`), Python 3.10+, and VS Code 1.140+.
+
+```bash
+nvm use
+npm ci                               # exact versions from package-lock.json
+python3 -m venv .venv
+.venv/bin/pip install -e ".[dev]"    # the analyzer's dev tools
+.venv/bin/pre-commit install         # once: run the checks below on every commit
+```
+
+Run it: open this folder in VS Code and press **F5**. A second VS Code window opens with the extension loaded. Open
+any `.py` file there and run **PyFlow: Show** (Cmd+Shift+P / Ctrl+Shift+P).
+
+| Command                  | Does                                                                |
+| ------------------------ | ------------------------------------------------------------------- |
+| `npm run build`          | bundle `src/` into `dist/extension.js` (`npm run watch` to rebuild) |
+| `npm run check`          | type check, ESLint, Prettier check, unit tests with coverage        |
+| `npm run test:extension` | start a real VS Code with the extension and run the extension tests |
+| `.venv/bin/ruff check .` | lint the analyzer (`ruff format .` to format)                       |
+| `.venv/bin/mypy`         | strict type check of the analyzer                                   |
+| `.venv/bin/pytest --cov` | analyzer tests + coverage (must stay ≥ 90%)                         |
+
+CI runs all of these on every push: the extension inside VS Code 1.140.0 (the oldest supported) and the latest
+release, the analyzer on Python 3.10 and 3.14, plus `npm audit` and `pip-audit`.
+
+## How this repo is built: one step per branch
+
+Each step lives on its own branch (`step-00-…`, `step-01-…`) and builds on the one before, so you can see what was
+added and why. `main` is the latest finished step.
+
+| Step  | What it added                                                                                       |
+| ----- | --------------------------------------------------------------------------------------------------- |
+| ✅ 00 | Extension skeleton: one command, strict TypeScript, esbuild, F5 launch                              |
+| ✅ 01 | Quality gates for both languages, tests inside a real VS Code, analyzer skeleton, GitHub Actions CI |
 
 ## License
 

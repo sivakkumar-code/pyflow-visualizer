@@ -1,0 +1,80 @@
+# The Python analyzer (python/pyflow_analyzer): reads a .py file with the standard library's `ast` and describes it
+# as JSON for the extension. It ships inside the extension and runs on the user's own Python, so it must use the
+# standard library only (no `dependencies` below) and support Python 3.10+.
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pyflow-analyzer"
+version = "0.0.1"
+description = "Static analysis behind PyFlow Visualizer: Python source in, JSON out. Never runs the code."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+authors = [{ name = "Sivakkumar" }]
+dependencies = [] # standard library only: the analyzer runs in the user's environment
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "pre-commit>=4.0",
+    "pip-audit>=2.7",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["python/pyflow_analyzer"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/python"]
+addopts = "-ra --strict-markers"
+
+# ---------- ruff: formatter + linter ----------
+[tool.ruff]
+line-length = 120
+target-version = "py310" # the oldest Python the analyzer must run on
+src = ["python", "tests/python"]
+# sample files the extension is tested ON: input data, deliberately plain, not held to our style rules
+extend-exclude = ["tests/extension/workspace"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",   # pycodestyle: basic style
+    "F",        # pyflakes: unused imports/variables, undefined names
+    "I",        # isort: sorted imports
+    "UP",       # pyupgrade: modern syntax for Python 3.10
+    "B",        # bugbear: likely bugs
+    "SIM",      # simplifications
+    "RUF",      # ruff's own rules
+    "N",        # pep8 naming
+    "ANN",      # type annotations present
+    "S",        # bandit: security issues
+    "PT",       # pytest style
+    "T20",      # no stray print() ... except in the CLI (see below)
+]
+
+[tool.ruff.lint.per-file-ignores]
+"python/pyflow_analyzer/cli.py" = ["T201"] # the CLI's job is printing
+"tests/python/**" = ["S101", "S603"]       # assert is how pytest works; subprocess with fixed arguments
+
+# ---------- mypy: strict type checking ----------
+[tool.mypy]
+python_version = "3.10"
+strict = true
+files = ["python", "tests/python"]
+warn_unreachable = true
+
+# ---------- coverage ----------
+[tool.coverage.run]
+source = ["pyflow_analyzer"]
+branch = true
+omit = ["*/__main__.py"] # runs in a subprocess (test_runs_as_a_module), which coverage can't see
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true

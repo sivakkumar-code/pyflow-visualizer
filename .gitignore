@@ -2,10 +2,11 @@
 node_modules/
 dist/
 out/
+coverage/
 *.vsix
 .vscode-test/
 
-# python (the analyzer, from step 02)
+# python (the analyzer)
 .venv/
 __pycache__/
 *.py[cod]
