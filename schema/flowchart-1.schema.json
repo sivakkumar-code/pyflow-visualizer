@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sivakkumar-code/pyflow-visualizer/schema/flowchart-1.schema.json",
+  "title": "PyFlow flowcharts, version 1",
+  "description": "The control flow of every function in one Python file. Produced by `python -m pyflow_analyzer flowchart PATH`.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "analyzer", "path", "functions"],
+  "properties": {
+    "schema": { "const": "pyflow.flowchart/1" },
+    "analyzer": { "type": "string" },
+    "path": { "type": "string" },
+    "functions": { "type": "array", "items": { "$ref": "#/$defs/flowchart" } }
+  },
+  "$defs": {
+    "flowchart": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "line", "end_line", "nodes", "edges"],
+      "properties": {
+        "id": { "type": "string", "description": "the same id as the function's symbol in the file map" },
+        "name": { "type": "string" },
+        "line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "nodes": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/node" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "label", "line", "end_line", "awaits", "unreachable"],
+      "properties": {
+        "id": { "type": "string", "description": "\"start\", \"end\", or \"n1\", \"n2\", ..." },
+        "kind": {
+          "enum": [
+            "start",
+            "end",
+            "action",
+            "decision",
+            "loop",
+            "with",
+            "try",
+            "except",
+            "finally",
+            "return",
+            "raise",
+            "break",
+            "continue"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "description": "the code as written, on one line; an action box has one line per statement"
+        },
+        "line": { "type": ["integer", "null"], "minimum": 1, "description": "null for start and end" },
+        "end_line": { "type": ["integer", "null"], "minimum": 1 },
+        "awaits": { "type": "boolean", "description": "contains await (outside nested functions)" },
+        "unreachable": {
+          "type": "boolean",
+          "description": "no path from start reaches it (e.g. code after a return): it never runs"
+        }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "target", "label"],
+      "properties": {
+        "source": { "type": "string" },
+        "target": { "type": "string" },
+        "label": {
+          "type": "string",
+          "description": "\"\" for plain flow; yes/no, each/done, back, raises, no exception, case ..., no case matched"
+        }
+      }
+    }
+  }
+}

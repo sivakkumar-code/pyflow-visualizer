@@ -1,0 +1,875 @@
+{
+  "path": "tests/fixtures/agentshield_gateway_server.py",
+  "functions": [
+    {
+      "id": "Gateway.__init__",
+      "name": "__init__",
+      "line": 60,
+      "end_line": 61,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "__init__()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "self._upstreams = {u.name: u for u in upstreams}",
+          "line": 61,
+          "end_line": 61,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "Gateway.list_tools",
+      "name": "list_tools",
+      "line": 63,
+      "end_line": 81,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "async list_tools()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "tools: list[Tool] = []",
+          "line": 67,
+          "end_line": 67,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "loop",
+          "label": "for upstream in self._upstreams.values()",
+          "line": 68,
+          "end_line": 68,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "try",
+          "label": "try",
+          "line": 69,
+          "end_line": 77,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "action",
+          "label": "upstream_tools = await _all_tools(upstream)",
+          "line": 70,
+          "end_line": 70,
+          "awaits": true,
+          "unreachable": false
+        },
+        {
+          "id": "n5",
+          "kind": "except",
+          "label": "except Exception as error",
+          "line": 71,
+          "end_line": 77,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n6",
+          "kind": "decision",
+          "label": "if not is_mcp_connection_failure(error)",
+          "line": 72,
+          "end_line": 72,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n7",
+          "kind": "raise",
+          "label": "raise",
+          "line": 73,
+          "end_line": 73,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n8",
+          "kind": "action",
+          "label": "logger.warning( \"tools/list upstream=%s unavailable (%s)\", upstream.name, type(…",
+          "line": 74,
+          "end_line": 76,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n9",
+          "kind": "continue",
+          "label": "continue",
+          "line": 77,
+          "end_line": 77,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n10",
+          "kind": "action",
+          "label": "tools += [ tool.model_copy(update={\"name\": f\"{upstream.name}{SEPARATOR}{tool.na…",
+          "line": 78,
+          "end_line": 80,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n11",
+          "kind": "return",
+          "label": "return ListToolsResult(tools=tools)",
+          "line": 81,
+          "end_line": 81,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "n3",
+          "label": "each"
+        },
+        {
+          "source": "n3",
+          "target": "n4",
+          "label": ""
+        },
+        {
+          "source": "n3",
+          "target": "n5",
+          "label": "raises"
+        },
+        {
+          "source": "n5",
+          "target": "n6",
+          "label": ""
+        },
+        {
+          "source": "n6",
+          "target": "n7",
+          "label": "yes"
+        },
+        {
+          "source": "n6",
+          "target": "n8",
+          "label": "no"
+        },
+        {
+          "source": "n8",
+          "target": "n9",
+          "label": ""
+        },
+        {
+          "source": "n9",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n4",
+          "target": "n10",
+          "label": ""
+        },
+        {
+          "source": "n10",
+          "target": "n2",
+          "label": "back"
+        },
+        {
+          "source": "n2",
+          "target": "n11",
+          "label": "done"
+        },
+        {
+          "source": "n11",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "Gateway.call_tool",
+      "name": "call_tool",
+      "line": 83,
+      "end_line": 109,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "async call_tool()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "correlation_id = uuid.uuid4().hex\nstarted = time.perf_counter()\nupstream_name, separator, tool_name = params.name.partition(SEPARATOR)\nupstream = self._upstreams.get(upstream_name) if separator and tool_name else N…",
+          "line": 84,
+          "end_line": 87,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "decision",
+          "label": "if upstream is None",
+          "line": 88,
+          "end_line": 88,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "action",
+          "label": "_log_call(correlation_id, params.name, \"unknown_tool\", started)",
+          "line": 89,
+          "end_line": 89,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "raise",
+          "label": "raise MCPError(INVALID_PARAMS, f\"unknown tool: {params.name}\")",
+          "line": 90,
+          "end_line": 90,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n5",
+          "kind": "action",
+          "label": "meta = cast(RequestParamsMeta, {CORRELATION_ID_KEY: correlation_id})",
+          "line": 94,
+          "end_line": 94,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n6",
+          "kind": "try",
+          "label": "try",
+          "line": 95,
+          "end_line": 104,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n7",
+          "kind": "with",
+          "label": "async with Client(upstream.target) as client",
+          "line": 96,
+          "end_line": 96,
+          "awaits": true,
+          "unreachable": false
+        },
+        {
+          "id": "n8",
+          "kind": "action",
+          "label": "result = await client.call_tool(tool_name, params.arguments or {}, meta=meta)",
+          "line": 97,
+          "end_line": 97,
+          "awaits": true,
+          "unreachable": false
+        },
+        {
+          "id": "n9",
+          "kind": "action",
+          "label": "outcome = \"tool_error\" if result.is_error else \"ok\"",
+          "line": 98,
+          "end_line": 98,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n10",
+          "kind": "except",
+          "label": "except Exception as error",
+          "line": 99,
+          "end_line": 104,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n11",
+          "kind": "decision",
+          "label": "if not is_mcp_connection_failure(error)",
+          "line": 100,
+          "end_line": 100,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n12",
+          "kind": "raise",
+          "label": "raise",
+          "line": 101,
+          "end_line": 101,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n13",
+          "kind": "action",
+          "label": "result = _error_result(f\"upstream '{upstream.name}' is unavailable\")\noutcome = f\"upstream_unavailable ({type(first_leaf(error)).__name__})\"",
+          "line": 103,
+          "end_line": 104,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n14",
+          "kind": "action",
+          "label": "_log_call(correlation_id, params.name, outcome, started)",
+          "line": 106,
+          "end_line": 106,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n15",
+          "kind": "return",
+          "label": "return result.model_copy(update={\"meta\": {CORRELATION_ID_KEY: correlation_id}})",
+          "line": 109,
+          "end_line": 109,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "n3",
+          "label": "yes"
+        },
+        {
+          "source": "n3",
+          "target": "n4",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "n5",
+          "label": "no"
+        },
+        {
+          "source": "n5",
+          "target": "n6",
+          "label": ""
+        },
+        {
+          "source": "n6",
+          "target": "n7",
+          "label": ""
+        },
+        {
+          "source": "n7",
+          "target": "n8",
+          "label": ""
+        },
+        {
+          "source": "n8",
+          "target": "n9",
+          "label": ""
+        },
+        {
+          "source": "n6",
+          "target": "n10",
+          "label": "raises"
+        },
+        {
+          "source": "n10",
+          "target": "n11",
+          "label": ""
+        },
+        {
+          "source": "n11",
+          "target": "n12",
+          "label": "yes"
+        },
+        {
+          "source": "n11",
+          "target": "n13",
+          "label": "no"
+        },
+        {
+          "source": "n9",
+          "target": "n14",
+          "label": ""
+        },
+        {
+          "source": "n13",
+          "target": "n14",
+          "label": ""
+        },
+        {
+          "source": "n14",
+          "target": "n15",
+          "label": ""
+        },
+        {
+          "source": "n15",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "_all_tools",
+      "name": "_all_tools",
+      "line": 112,
+      "end_line": 122,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "async _all_tools()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "tools: list[Tool] = []\ncursor: str | None = None",
+          "line": 114,
+          "end_line": 115,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "with",
+          "label": "async with Client(upstream.target) as client",
+          "line": 116,
+          "end_line": 116,
+          "awaits": true,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "loop",
+          "label": "while True",
+          "line": 117,
+          "end_line": 117,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "action",
+          "label": "page = await client.list_tools(cursor=cursor)\ntools += page.tools\ncursor = page.next_cursor",
+          "line": 118,
+          "end_line": 120,
+          "awaits": true,
+          "unreachable": false
+        },
+        {
+          "id": "n5",
+          "kind": "decision",
+          "label": "if cursor is None",
+          "line": 121,
+          "end_line": 121,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n6",
+          "kind": "return",
+          "label": "return tools",
+          "line": 122,
+          "end_line": 122,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "n3",
+          "label": ""
+        },
+        {
+          "source": "n3",
+          "target": "n4",
+          "label": "yes"
+        },
+        {
+          "source": "n4",
+          "target": "n5",
+          "label": ""
+        },
+        {
+          "source": "n5",
+          "target": "n6",
+          "label": "yes"
+        },
+        {
+          "source": "n6",
+          "target": "end",
+          "label": ""
+        },
+        {
+          "source": "n5",
+          "target": "n3",
+          "label": "no"
+        },
+        {
+          "source": "n3",
+          "target": "end",
+          "label": "no"
+        }
+      ]
+    },
+    {
+      "id": "_error_result",
+      "name": "_error_result",
+      "line": 125,
+      "end_line": 126,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "_error_result()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "return",
+          "label": "return CallToolResult(is_error=True, content=[TextContent(type=\"text\", text=mes…",
+          "line": 126,
+          "end_line": 126,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "_log_call",
+      "name": "_log_call",
+      "line": 129,
+      "end_line": 133,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "_log_call()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "duration_ms = (time.perf_counter() - started) * 1000\nlogger.info( \"tools/call correlation_id=%s tool=%s outcome=%s duration_ms=%.1f\"…",
+          "line": 130,
+          "end_line": 133,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "build_gateway",
+      "name": "build_gateway",
+      "line": 136,
+      "end_line": 144,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "build_gateway()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "gateway = Gateway(upstreams)",
+          "line": 137,
+          "end_line": 137,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "return",
+          "label": "return Server( \"agentshield\", version=__version__, instructions=\"AgentShield ga…",
+          "line": 138,
+          "end_line": 144,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "_health",
+      "name": "_health",
+      "line": 147,
+      "end_line": 149,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "async _health()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "return",
+          "label": "return JSONResponse({\"status\": \"ok\"})",
+          "line": 149,
+          "end_line": 149,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "build_gateway_app",
+      "name": "build_gateway_app",
+      "line": 152,
+      "end_line": 156,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "build_gateway_app()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "return",
+          "label": "return build_gateway(upstreams).streamable_http_app( host=host, custom_starlett…",
+          "line": 154,
+          "end_line": 156,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    }
+  ],
+  "schema": "pyflow.flowchart/1",
+  "analyzer": "<version>"
+}

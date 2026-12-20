@@ -9,12 +9,13 @@ import argparse
 import json
 import platform
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from pyflow_analyzer import __version__
 from pyflow_analyzer.filemap import analyze_source
+from pyflow_analyzer.flowchart import analyze_flowcharts
 
 ERROR_SCHEMA = "pyflow.error/1"
 
@@ -32,6 +33,10 @@ def build_parser() -> argparse.ArgumentParser:
     # python -m pyflow_analyzer filemap src/agentshield/gateway/server.py
     filemap = commands.add_parser("filemap", help="imports, classes, functions and calls of one file, as JSON")
     filemap.add_argument("path", type=Path, help="the Python file to read")
+
+    # python -m pyflow_analyzer flowchart src/agentshield/gateway/server.py
+    flowchart = commands.add_parser("flowchart", help="the control flow of every function in one file, as JSON")
+    flowchart.add_argument("path", type=Path, help="the Python file to read")
     return parser
 
 
@@ -44,18 +49,25 @@ def main(argv: Sequence[str] | None = None) -> int:
         _print({"analyzer": __version__, "python": platform.python_version()})
         return 0
     if args.command == "filemap":
-        return _filemap(args.path)
+        return _analyze(args.path, analyze_source)
+    if args.command == "flowchart":
+        return _analyze(args.path, analyze_flowcharts)
     parser.print_usage()
     return 2
 
 
-def _filemap(path: Path) -> int:
+class _Result(Protocol):
+    def to_json(self) -> dict[str, Any]: ...
+
+
+def _analyze(path: Path, analyze: Callable[[bytes, str], _Result]) -> int:
+    """Read `path`, run one analysis on it, print the result or the error."""
     try:
         source = path.read_bytes()  # bytes: Python itself then honours a `# -*- coding: ... -*-` line
     except OSError as error:
         return _error("read", f"cannot read {path}: {error.strerror or error}")
     try:
-        result = analyze_source(source, str(path))
+        result = analyze(source, str(path))
     except SyntaxError as error:
         return _error("syntax", error.msg, line=error.lineno, column=error.offset)
     # Null bytes in the source: ValueError on Python 3.10/3.11, SyntaxError from 3.12. Only the 3.10 CI job reaches

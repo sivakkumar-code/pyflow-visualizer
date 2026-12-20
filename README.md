@@ -69,6 +69,27 @@ It reads your code; it never runs it.
   A file that isn't valid Python gives a JSON error with the line and column ([schema](schema/error-1.schema.json)).
   The output is the same on every supported Python (tested on 3.10, 3.12 and 3.14).
 
+- The **flowcharts** of every function in a file, from the analyzer's command line (the panel will draw them next):
+
+  ```bash
+  PYTHONPATH=python python3 -m pyflow_analyzer flowchart path/to/file.py
+  ```
+
+  One JSON document ([schema](schema/flowchart-1.schema.json)), each function as boxes and labelled arrows:
+
+  | Code                                        | Becomes                                                                                   |
+  | ------------------------------------------- | ----------------------------------------------------------------------------------------- |
+  | statements that just run, one after another | one box with those lines (up to four, then `… N more`)                                    |
+  | `if` / `elif` / `else`                      | a decision with `yes` / `no` arrows                                                       |
+  | `for` / `while` (and their `else`)          | a loop: `each` or `yes` into the body, `back` to the loop, `done` or `no` out             |
+  | `break` / `continue`                        | a small box going after the loop / back to it                                             |
+  | `try` / `except` / `else` / `finally`       | `raises` arrows to each handler, `no exception` into `else`, everything through `finally` |
+  | `with` / `async with`, `match` / `case`     | a `with` box; a decision with one arrow per `case`                                        |
+  | `return` / `raise`                          | a box ending the path                                                                     |
+
+  Labels are your code exactly as written. Boxes that contain `await` are marked, and code that can never run
+  (after a `return`, say) is marked unreachable.
+
 ## Which Python it uses
 
 1. the `pyflow.pythonPath` setting, if you set one;
@@ -144,6 +165,7 @@ added and why. `main` is the latest finished step.
 | ✅ 03 | The bridge: your interpreter, safe process launch, time and size limits, clear messages                       |
 | ✅ 04 | The file map panel: boxes and arrows laid out by elkjs, theme colours, zoom and pan, "Show imports"           |
 | ✅ 05 | Interactive map: click to open code, hover cards and highlights, follow cursor and file, live refresh, search |
+| ✅ 06 | Analyzer flowcharts: every function's control flow as boxes and labelled arrows, schema-checked               |
 
 ## License
 

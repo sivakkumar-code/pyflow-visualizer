@@ -1,0 +1,1445 @@
+{
+  "path": "tests/fixtures/flow_cases.py",
+  "functions": [
+    {
+      "id": "straight_line",
+      "name": "straight_line",
+      "line": 4,
+      "end_line": 9,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "straight_line()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "total = a + b\ntotal *= 2\nprint(total)",
+          "line": 6,
+          "end_line": 8,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "return",
+          "label": "return total",
+          "line": 9,
+          "end_line": 9,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "if_elif_else",
+      "name": "if_elif_else",
+      "line": 12,
+      "end_line": 19,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "if_elif_else()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "decision",
+          "label": "if n < 0",
+          "line": 13,
+          "end_line": 13,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "action",
+          "label": "sign = \"negative\"",
+          "line": 14,
+          "end_line": 14,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "decision",
+          "label": "elif n == 0",
+          "line": 15,
+          "end_line": 15,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "action",
+          "label": "sign = \"zero\"",
+          "line": 16,
+          "end_line": 16,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n5",
+          "kind": "action",
+          "label": "sign = \"positive\"",
+          "line": 18,
+          "end_line": 18,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n6",
+          "kind": "return",
+          "label": "return sign",
+          "line": 19,
+          "end_line": 19,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": "yes"
+        },
+        {
+          "source": "n1",
+          "target": "n3",
+          "label": "no"
+        },
+        {
+          "source": "n3",
+          "target": "n4",
+          "label": "yes"
+        },
+        {
+          "source": "n3",
+          "target": "n5",
+          "label": "no"
+        },
+        {
+          "source": "n2",
+          "target": "n6",
+          "label": ""
+        },
+        {
+          "source": "n4",
+          "target": "n6",
+          "label": ""
+        },
+        {
+          "source": "n5",
+          "target": "n6",
+          "label": ""
+        },
+        {
+          "source": "n6",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "if_without_else",
+      "name": "if_without_else",
+      "line": 22,
+      "end_line": 26,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "if_without_else()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "decision",
+          "label": "if not items",
+          "line": 23,
+          "end_line": 23,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "return",
+          "label": "return None",
+          "line": 24,
+          "end_line": 24,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "action",
+          "label": "first = items[0]",
+          "line": 25,
+          "end_line": 25,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "return",
+          "label": "return first",
+          "line": 26,
+          "end_line": 26,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": "yes"
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n3",
+          "label": "no"
+        },
+        {
+          "source": "n3",
+          "target": "n4",
+          "label": ""
+        },
+        {
+          "source": "n4",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "for_with_break_continue_else",
+      "name": "for_with_break_continue_else",
+      "line": 29,
+      "end_line": 38,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "for_with_break_continue_else()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "loop",
+          "label": "for item in items",
+          "line": 30,
+          "end_line": 30,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "decision",
+          "label": "if item is None",
+          "line": 31,
+          "end_line": 31,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "continue",
+          "label": "continue",
+          "line": 32,
+          "end_line": 32,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "decision",
+          "label": "if item == \"stop\"",
+          "line": 33,
+          "end_line": 33,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n5",
+          "kind": "break",
+          "label": "break",
+          "line": 34,
+          "end_line": 34,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n6",
+          "kind": "action",
+          "label": "print(item)",
+          "line": 35,
+          "end_line": 35,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n7",
+          "kind": "action",
+          "label": "print(\"no stop\")",
+          "line": 37,
+          "end_line": 37,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n8",
+          "kind": "return",
+          "label": "return \"done\"",
+          "line": 38,
+          "end_line": 38,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": "each"
+        },
+        {
+          "source": "n2",
+          "target": "n3",
+          "label": "yes"
+        },
+        {
+          "source": "n3",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "n4",
+          "label": "no"
+        },
+        {
+          "source": "n4",
+          "target": "n5",
+          "label": "yes"
+        },
+        {
+          "source": "n4",
+          "target": "n6",
+          "label": "no"
+        },
+        {
+          "source": "n6",
+          "target": "n1",
+          "label": "back"
+        },
+        {
+          "source": "n1",
+          "target": "n7",
+          "label": "done"
+        },
+        {
+          "source": "n7",
+          "target": "n8",
+          "label": ""
+        },
+        {
+          "source": "n5",
+          "target": "n8",
+          "label": ""
+        },
+        {
+          "source": "n8",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "while_with_else",
+      "name": "while_with_else",
+      "line": 41,
+      "end_line": 45,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "while_with_else()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "loop",
+          "label": "while n > 0",
+          "line": 42,
+          "end_line": 42,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "action",
+          "label": "n -= 1",
+          "line": 43,
+          "end_line": 43,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "action",
+          "label": "print(\"finished\")",
+          "line": 45,
+          "end_line": 45,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": "yes"
+        },
+        {
+          "source": "n2",
+          "target": "n1",
+          "label": "back"
+        },
+        {
+          "source": "n1",
+          "target": "n3",
+          "label": "no"
+        },
+        {
+          "source": "n3",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "try_everything",
+      "name": "try_everything",
+      "line": 48,
+      "end_line": 61,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "try_everything()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "try",
+          "label": "try",
+          "line": 49,
+          "end_line": 60,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "action",
+          "label": "data = open(path).read()",
+          "line": 50,
+          "end_line": 50,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "action",
+          "label": "print(\"read\", len(data))",
+          "line": 58,
+          "end_line": 58,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "except",
+          "label": "except FileNotFoundError",
+          "line": 51,
+          "end_line": 52,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n5",
+          "kind": "action",
+          "label": "data = \"\"",
+          "line": 52,
+          "end_line": 52,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n6",
+          "kind": "except",
+          "label": "except (PermissionError, IsADirectoryError) as error",
+          "line": 53,
+          "end_line": 54,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n7",
+          "kind": "raise",
+          "label": "raise RuntimeError(path) from error",
+          "line": 54,
+          "end_line": 54,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n8",
+          "kind": "except",
+          "label": "except",
+          "line": 55,
+          "end_line": 56,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n9",
+          "kind": "raise",
+          "label": "raise",
+          "line": 56,
+          "end_line": 56,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n10",
+          "kind": "finally",
+          "label": "finally",
+          "line": 60,
+          "end_line": 60,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n11",
+          "kind": "action",
+          "label": "print(\"cleanup\")",
+          "line": 60,
+          "end_line": 60,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n12",
+          "kind": "return",
+          "label": "return data",
+          "line": 61,
+          "end_line": 61,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "n3",
+          "label": "no exception"
+        },
+        {
+          "source": "n1",
+          "target": "n4",
+          "label": "raises"
+        },
+        {
+          "source": "n4",
+          "target": "n5",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n6",
+          "label": "raises"
+        },
+        {
+          "source": "n6",
+          "target": "n7",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n8",
+          "label": "raises"
+        },
+        {
+          "source": "n8",
+          "target": "n9",
+          "label": ""
+        },
+        {
+          "source": "n3",
+          "target": "n10",
+          "label": ""
+        },
+        {
+          "source": "n5",
+          "target": "n10",
+          "label": ""
+        },
+        {
+          "source": "n10",
+          "target": "n11",
+          "label": ""
+        },
+        {
+          "source": "n11",
+          "target": "n12",
+          "label": ""
+        },
+        {
+          "source": "n12",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "async_things",
+      "name": "async_things",
+      "line": 64,
+      "end_line": 69,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "async async_things()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "with",
+          "label": "async with client.session() as session, client.lock()",
+          "line": 65,
+          "end_line": 65,
+          "awaits": true,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "loop",
+          "label": "async for url in session.stream(urls)",
+          "line": 66,
+          "end_line": 66,
+          "awaits": true,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "action",
+          "label": "await session.fetch(url)",
+          "line": 67,
+          "end_line": 67,
+          "awaits": true,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "action",
+          "label": "result = await client.close()",
+          "line": 68,
+          "end_line": 68,
+          "awaits": true,
+          "unreachable": false
+        },
+        {
+          "id": "n5",
+          "kind": "return",
+          "label": "return result",
+          "line": 69,
+          "end_line": 69,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "n3",
+          "label": "each"
+        },
+        {
+          "source": "n3",
+          "target": "n2",
+          "label": "back"
+        },
+        {
+          "source": "n2",
+          "target": "n4",
+          "label": "done"
+        },
+        {
+          "source": "n4",
+          "target": "n5",
+          "label": ""
+        },
+        {
+          "source": "n5",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "match_with_cases",
+      "name": "match_with_cases",
+      "line": 72,
+      "end_line": 81,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "match_with_cases()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "decision",
+          "label": "match command.split()",
+          "line": 73,
+          "end_line": 73,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "action",
+          "label": "move(direction)",
+          "line": 75,
+          "end_line": 75,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "action",
+          "label": "stop()",
+          "line": 77,
+          "end_line": 77,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "action",
+          "label": "print(name, rest)",
+          "line": 79,
+          "end_line": 79,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n5",
+          "kind": "action",
+          "label": "print(\"unknown\")",
+          "line": 81,
+          "end_line": 81,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": "case [\"go\", direction]"
+        },
+        {
+          "source": "n1",
+          "target": "n3",
+          "label": "case [\"stop\"] | [\"halt\"]"
+        },
+        {
+          "source": "n1",
+          "target": "n4",
+          "label": "case [name, *rest] if rest"
+        },
+        {
+          "source": "n1",
+          "target": "n5",
+          "label": "case _"
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        },
+        {
+          "source": "n3",
+          "target": "end",
+          "label": ""
+        },
+        {
+          "source": "n4",
+          "target": "end",
+          "label": ""
+        },
+        {
+          "source": "n5",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "match_without_wildcard",
+      "name": "match_without_wildcard",
+      "line": 84,
+      "end_line": 90,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "match_without_wildcard()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "decision",
+          "label": "match value",
+          "line": 85,
+          "end_line": 85,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "return",
+          "label": "return \"one\"",
+          "line": 87,
+          "end_line": 87,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "return",
+          "label": "return \"two\"",
+          "line": 89,
+          "end_line": 89,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "return",
+          "label": "return \"other\"",
+          "line": 90,
+          "end_line": 90,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": "case 1"
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n3",
+          "label": "case 2"
+        },
+        {
+          "source": "n3",
+          "target": "end",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n4",
+          "label": "no case matched"
+        },
+        {
+          "source": "n4",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "nested_definitions",
+      "name": "nested_definitions",
+      "line": 93,
+      "end_line": 100,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "nested_definitions()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "def helper(…)",
+          "line": 94,
+          "end_line": 95,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "action",
+          "label": "class Local",
+          "line": 97,
+          "end_line": 98,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "return",
+          "label": "return helper() + len([Local()])",
+          "line": 100,
+          "end_line": 100,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "n3",
+          "label": ""
+        },
+        {
+          "source": "n3",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "nested_definitions.helper",
+      "name": "helper",
+      "line": 94,
+      "end_line": 95,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "helper()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "return",
+          "label": "return 1",
+          "line": 95,
+          "end_line": 95,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "unreachable_after_return",
+      "name": "unreachable_after_return",
+      "line": 103,
+      "end_line": 105,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "unreachable_after_return()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "return",
+          "label": "return 1",
+          "line": 104,
+          "end_line": 104,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "action",
+          "label": "print(\"never runs\")",
+          "line": 105,
+          "end_line": 105,
+          "awaits": false,
+          "unreachable": true
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "many_statements",
+      "name": "many_statements",
+      "line": 108,
+      "end_line": 115,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "many_statements()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "a = 1\nb = 2\nc = 3\nd = 4\n… 2 more",
+          "line": 109,
+          "end_line": 114,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "return",
+          "label": "return a + b + c + d + e + f",
+          "line": 115,
+          "end_line": 115,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "long_and_multiline_labels",
+      "name": "long_and_multiline_labels",
+      "line": 118,
+      "end_line": 124,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "long_and_multiline_labels()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "message = \"a very long string that goes on and on past the eighty character lim…\nconfig = { \"name\": \"pyflow\", \"version\": 1, }",
+          "line": 119,
+          "end_line": 123,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "return",
+          "label": "return message, config",
+          "line": 124,
+          "end_line": 124,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "Holder.method",
+      "name": "method",
+      "line": 128,
+      "end_line": 131,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "method()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "decision",
+          "label": "if self",
+          "line": 129,
+          "end_line": 129,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "return",
+          "label": "return True",
+          "line": 130,
+          "end_line": 130,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "return",
+          "label": "return False",
+          "line": 131,
+          "end_line": 131,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": "yes"
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n3",
+          "label": "no"
+        },
+        {
+          "source": "n3",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    }
+  ],
+  "schema": "pyflow.flowchart/1",
+  "analyzer": "<version>"
+}

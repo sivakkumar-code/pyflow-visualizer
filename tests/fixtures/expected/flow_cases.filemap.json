@@ -1,0 +1,447 @@
+{
+  "path": "tests/fixtures/flow_cases.py",
+  "lines": 131,
+  "docstring": "Flowchart cases: every kind of control flow the analyzer draws. Valid on Python 3.10 (no except*, no PEP 695).",
+  "imports": [],
+  "symbols": [
+    {
+      "id": "straight_line",
+      "kind": "function",
+      "name": "straight_line",
+      "parent": null,
+      "line": 4,
+      "end_line": 9,
+      "decorators": [],
+      "docstring": "A docstring is not a step.",
+      "params": [
+        "a",
+        "b"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "if_elif_else",
+      "kind": "function",
+      "name": "if_elif_else",
+      "parent": null,
+      "line": 12,
+      "end_line": 19,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "n"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "if_without_else",
+      "kind": "function",
+      "name": "if_without_else",
+      "parent": null,
+      "line": 22,
+      "end_line": 26,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "items"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "for_with_break_continue_else",
+      "kind": "function",
+      "name": "for_with_break_continue_else",
+      "parent": null,
+      "line": 29,
+      "end_line": 38,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "items"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "while_with_else",
+      "kind": "function",
+      "name": "while_with_else",
+      "parent": null,
+      "line": 41,
+      "end_line": 45,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "n"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "try_everything",
+      "kind": "function",
+      "name": "try_everything",
+      "parent": null,
+      "line": 48,
+      "end_line": 61,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "path"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "async_things",
+      "kind": "async_function",
+      "name": "async_things",
+      "parent": null,
+      "line": 64,
+      "end_line": 69,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "client",
+        "urls"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "match_with_cases",
+      "kind": "function",
+      "name": "match_with_cases",
+      "parent": null,
+      "line": 72,
+      "end_line": 81,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "command"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "match_without_wildcard",
+      "kind": "function",
+      "name": "match_without_wildcard",
+      "parent": null,
+      "line": 84,
+      "end_line": 90,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "value"
+      ],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "nested_definitions",
+      "kind": "function",
+      "name": "nested_definitions",
+      "parent": null,
+      "line": 93,
+      "end_line": 100,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "nested_definitions.helper",
+      "kind": "function",
+      "name": "helper",
+      "parent": "nested_definitions",
+      "line": 94,
+      "end_line": 95,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "nested_definitions.Local",
+      "kind": "class",
+      "name": "Local",
+      "parent": "nested_definitions",
+      "line": 97,
+      "end_line": 98,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "unreachable_after_return",
+      "kind": "function",
+      "name": "unreachable_after_return",
+      "parent": null,
+      "line": 103,
+      "end_line": 105,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "many_statements",
+      "kind": "function",
+      "name": "many_statements",
+      "parent": null,
+      "line": 108,
+      "end_line": 115,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "long_and_multiline_labels",
+      "kind": "function",
+      "name": "long_and_multiline_labels",
+      "parent": null,
+      "line": 118,
+      "end_line": 124,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "Holder",
+      "kind": "class",
+      "name": "Holder",
+      "parent": null,
+      "line": 127,
+      "end_line": 131,
+      "decorators": [],
+      "docstring": null,
+      "params": [],
+      "returns": null,
+      "bases": []
+    },
+    {
+      "id": "Holder.method",
+      "kind": "method",
+      "name": "method",
+      "parent": "Holder",
+      "line": 128,
+      "end_line": 131,
+      "decorators": [],
+      "docstring": null,
+      "params": [
+        "self"
+      ],
+      "returns": null,
+      "bases": []
+    }
+  ],
+  "calls": [
+    {
+      "caller": "straight_line",
+      "callee": "print",
+      "kind": "builtin",
+      "target": "print",
+      "line": 8,
+      "awaited": false
+    },
+    {
+      "caller": "for_with_break_continue_else",
+      "callee": "print",
+      "kind": "builtin",
+      "target": "print",
+      "line": 35,
+      "awaited": false
+    },
+    {
+      "caller": "for_with_break_continue_else",
+      "callee": "print",
+      "kind": "builtin",
+      "target": "print",
+      "line": 37,
+      "awaited": false
+    },
+    {
+      "caller": "while_with_else",
+      "callee": "print",
+      "kind": "builtin",
+      "target": "print",
+      "line": 45,
+      "awaited": false
+    },
+    {
+      "caller": "try_everything",
+      "callee": "open(...).read",
+      "kind": "unresolved",
+      "target": null,
+      "line": 50,
+      "awaited": false
+    },
+    {
+      "caller": "try_everything",
+      "callee": "open",
+      "kind": "builtin",
+      "target": "open",
+      "line": 50,
+      "awaited": false
+    },
+    {
+      "caller": "try_everything",
+      "callee": "RuntimeError",
+      "kind": "builtin",
+      "target": "RuntimeError",
+      "line": 54,
+      "awaited": false
+    },
+    {
+      "caller": "try_everything",
+      "callee": "print",
+      "kind": "builtin",
+      "target": "print",
+      "line": 58,
+      "awaited": false
+    },
+    {
+      "caller": "try_everything",
+      "callee": "len",
+      "kind": "builtin",
+      "target": "len",
+      "line": 58,
+      "awaited": false
+    },
+    {
+      "caller": "try_everything",
+      "callee": "print",
+      "kind": "builtin",
+      "target": "print",
+      "line": 60,
+      "awaited": false
+    },
+    {
+      "caller": "async_things",
+      "callee": "client.session",
+      "kind": "unresolved",
+      "target": null,
+      "line": 65,
+      "awaited": false
+    },
+    {
+      "caller": "async_things",
+      "callee": "client.lock",
+      "kind": "unresolved",
+      "target": null,
+      "line": 65,
+      "awaited": false
+    },
+    {
+      "caller": "async_things",
+      "callee": "session.stream",
+      "kind": "unresolved",
+      "target": null,
+      "line": 66,
+      "awaited": false
+    },
+    {
+      "caller": "async_things",
+      "callee": "session.fetch",
+      "kind": "unresolved",
+      "target": null,
+      "line": 67,
+      "awaited": true
+    },
+    {
+      "caller": "async_things",
+      "callee": "client.close",
+      "kind": "unresolved",
+      "target": null,
+      "line": 68,
+      "awaited": true
+    },
+    {
+      "caller": "match_with_cases",
+      "callee": "command.split",
+      "kind": "unresolved",
+      "target": null,
+      "line": 73,
+      "awaited": false
+    },
+    {
+      "caller": "match_with_cases",
+      "callee": "move",
+      "kind": "unresolved",
+      "target": null,
+      "line": 75,
+      "awaited": false
+    },
+    {
+      "caller": "match_with_cases",
+      "callee": "stop",
+      "kind": "unresolved",
+      "target": null,
+      "line": 77,
+      "awaited": false
+    },
+    {
+      "caller": "match_with_cases",
+      "callee": "print",
+      "kind": "builtin",
+      "target": "print",
+      "line": 79,
+      "awaited": false
+    },
+    {
+      "caller": "match_with_cases",
+      "callee": "print",
+      "kind": "builtin",
+      "target": "print",
+      "line": 81,
+      "awaited": false
+    },
+    {
+      "caller": "nested_definitions",
+      "callee": "helper",
+      "kind": "local",
+      "target": "nested_definitions.helper",
+      "line": 100,
+      "awaited": false
+    },
+    {
+      "caller": "nested_definitions",
+      "callee": "len",
+      "kind": "builtin",
+      "target": "len",
+      "line": 100,
+      "awaited": false
+    },
+    {
+      "caller": "nested_definitions",
+      "callee": "Local",
+      "kind": "local",
+      "target": "nested_definitions.Local",
+      "line": 100,
+      "awaited": false
+    },
+    {
+      "caller": "unreachable_after_return",
+      "callee": "print",
+      "kind": "builtin",
+      "target": "print",
+      "line": 105,
+      "awaited": false
+    }
+  ],
+  "schema": "pyflow.filemap/1",
+  "analyzer": "<version>"
+}

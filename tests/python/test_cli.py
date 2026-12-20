@@ -14,6 +14,7 @@ from pyflow_analyzer.cli import main
 ROOT = Path(__file__).resolve().parents[2]
 PYTHON_DIR = ROOT / "python"
 FILEMAP_SCHEMA = json.loads((ROOT / "schema" / "filemap-1.schema.json").read_text())
+FLOWCHART_SCHEMA = json.loads((ROOT / "schema" / "flowchart-1.schema.json").read_text())
 ERROR_SCHEMA = json.loads((ROOT / "schema" / "error-1.schema.json").read_text())
 
 
@@ -37,6 +38,20 @@ def test_filemap_prints_a_schema_valid_document(capsys: pytest.CaptureFixture[st
     code, document = run_main(["filemap", str(ROOT / "tests" / "fixtures" / "agentshield_gateway_server.py")], capsys)
     assert code == 0
     jsonschema.validate(document, FILEMAP_SCHEMA)
+
+
+def test_flowchart_prints_a_schema_valid_document(capsys: pytest.CaptureFixture[str]) -> None:
+    code, document = run_main(["flowchart", str(ROOT / "tests" / "fixtures" / "flow_cases.py")], capsys)
+    assert code == 0
+    jsonschema.validate(document, FLOWCHART_SCHEMA)
+
+
+def test_flowchart_of_invalid_python_is_a_json_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    broken = tmp_path / "broken.py"
+    broken.write_text("def broken(:\n")
+    code, document = run_main(["flowchart", str(broken)], capsys)
+    assert code == 1
+    jsonschema.validate(document, ERROR_SCHEMA)
 
 
 def test_filemap_keeps_non_ascii_text_readable(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

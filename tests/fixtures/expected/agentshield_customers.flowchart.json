@@ -1,0 +1,645 @@
+{
+  "path": "tests/fixtures/agentshield_customers.py",
+  "functions": [
+    {
+      "id": "CustomerStore.__init__",
+      "name": "__init__",
+      "line": 43,
+      "end_line": 45,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "__init__()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "raw = json.loads(files(\"agentshield.samples\").joinpath(\"customers.json\").read_t…\nself._customers = {c.id: c for c in (Customer.model_validate(item) for item in …",
+          "line": 44,
+          "end_line": 45,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "CustomerStore.list",
+      "name": "list",
+      "line": 47,
+      "end_line": 48,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "list()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "return",
+          "label": "return list(self._customers.values())",
+          "line": 48,
+          "end_line": 48,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "CustomerStore.get",
+      "name": "get",
+      "line": 50,
+      "end_line": 54,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "get()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "try",
+          "label": "try",
+          "line": 51,
+          "end_line": 54,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "return",
+          "label": "return self._customers[customer_id]",
+          "line": 52,
+          "end_line": 52,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "except",
+          "label": "except KeyError",
+          "line": 53,
+          "end_line": 54,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "raise",
+          "label": "raise ToolError(f\"customer {customer_id!r} not found\") from None",
+          "line": 54,
+          "end_line": 54,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n3",
+          "label": "raises"
+        },
+        {
+          "source": "n3",
+          "target": "n4",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "CustomerStore.update_email",
+      "name": "update_email",
+      "line": 56,
+      "end_line": 61,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "update_email()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "decision",
+          "label": "if not EMAIL_PATTERN.fullmatch(email)",
+          "line": 57,
+          "end_line": 57,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "raise",
+          "label": "raise ToolError(f\"{email!r} is not a valid email address\")",
+          "line": 58,
+          "end_line": 58,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "action",
+          "label": "updated = self.get(customer_id).model_copy(update={\"email\": email})\nself._customers[customer_id] = updated",
+          "line": 59,
+          "end_line": 60,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "return",
+          "label": "return updated",
+          "line": 61,
+          "end_line": 61,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": "yes"
+        },
+        {
+          "source": "n1",
+          "target": "n3",
+          "label": "no"
+        },
+        {
+          "source": "n3",
+          "target": "n4",
+          "label": ""
+        },
+        {
+          "source": "n4",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "CustomerStore.delete",
+      "name": "delete",
+      "line": 63,
+      "end_line": 65,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "delete()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "self.get(customer_id)\ndel self._customers[customer_id]",
+          "line": 64,
+          "end_line": 65,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "build_server",
+      "name": "build_server",
+      "line": 68,
+      "end_line": 94,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "build_server()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "store = store or CustomerStore()\nserver = MCPServer(\"customers\", instructions=\"Fake customer records for the Age…",
+          "line": 70,
+          "end_line": 71,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "action",
+          "label": "def list_customers(…)",
+          "line": 74,
+          "end_line": 76,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n3",
+          "kind": "action",
+          "label": "def get_customer(…)",
+          "line": 79,
+          "end_line": 81,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n4",
+          "kind": "action",
+          "label": "def update_customer_email(…)",
+          "line": 84,
+          "end_line": 86,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n5",
+          "kind": "action",
+          "label": "def delete_customer(…)",
+          "line": 89,
+          "end_line": 92,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n6",
+          "kind": "return",
+          "label": "return server",
+          "line": 94,
+          "end_line": 94,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "n3",
+          "label": ""
+        },
+        {
+          "source": "n3",
+          "target": "n4",
+          "label": ""
+        },
+        {
+          "source": "n4",
+          "target": "n5",
+          "label": ""
+        },
+        {
+          "source": "n5",
+          "target": "n6",
+          "label": ""
+        },
+        {
+          "source": "n6",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "build_server.list_customers",
+      "name": "list_customers",
+      "line": 74,
+      "end_line": 76,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "list_customers()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "return",
+          "label": "return [CustomerSummary(id=c.id, name=c.name, company=c.company) for c in store…",
+          "line": 76,
+          "end_line": 76,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "build_server.get_customer",
+      "name": "get_customer",
+      "line": 79,
+      "end_line": 81,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "get_customer()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "return",
+          "label": "return store.get(customer_id)",
+          "line": 81,
+          "end_line": 81,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "build_server.update_customer_email",
+      "name": "update_customer_email",
+      "line": 84,
+      "end_line": 86,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "update_customer_email()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "return",
+          "label": "return store.update_email(customer_id, email)",
+          "line": 86,
+          "end_line": 86,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    },
+    {
+      "id": "build_server.delete_customer",
+      "name": "delete_customer",
+      "line": 89,
+      "end_line": 92,
+      "nodes": [
+        {
+          "id": "start",
+          "kind": "start",
+          "label": "delete_customer()",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n1",
+          "kind": "action",
+          "label": "store.delete(customer_id)",
+          "line": 91,
+          "end_line": 91,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "n2",
+          "kind": "return",
+          "label": "return Deleted(deleted=customer_id)",
+          "line": 92,
+          "end_line": 92,
+          "awaits": false,
+          "unreachable": false
+        },
+        {
+          "id": "end",
+          "kind": "end",
+          "label": "end",
+          "line": null,
+          "end_line": null,
+          "awaits": false,
+          "unreachable": false
+        }
+      ],
+      "edges": [
+        {
+          "source": "start",
+          "target": "n1",
+          "label": ""
+        },
+        {
+          "source": "n1",
+          "target": "n2",
+          "label": ""
+        },
+        {
+          "source": "n2",
+          "target": "end",
+          "label": ""
+        }
+      ]
+    }
+  ],
+  "schema": "pyflow.flowchart/1",
+  "analyzer": "<version>"
+}
