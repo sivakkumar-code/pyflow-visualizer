@@ -175,3 +175,116 @@ header {
   fill: var(--muted);
   font-size: 10px;
 }
+
+/* ---------- step 05: interaction ---------- */
+
+/* anything clickable shows a pointer; dragging the background still shows the grab hand */
+.box[data-line],
+.edge {
+  cursor: pointer;
+}
+
+/* hover: the box's callers and callees stay bright, everything else fades, but stays readable (0.22 was too faint:
+   seen in the user's screenshot, 2026-12-20) */
+#map.focusing .box:not(.lit),
+#map.focusing .edge:not(.lit) {
+  opacity: 0.4;
+}
+
+#map.focusing .edge.lit path {
+  stroke-width: 2.2;
+}
+
+.box,
+.edge {
+  transition: opacity 120ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .box,
+  .edge {
+    transition: none;
+  }
+}
+
+/* search */
+.box.match > rect {
+  stroke: var(--vscode-editor-findMatchHighlightBorder, var(--vscode-editorWarning-foreground, var(--ext)));
+  stroke-width: 2.5;
+}
+
+.box.active-match > rect {
+  fill: color-mix(in srgb, var(--vscode-editor-findMatchBackground, var(--ext)) 35%, var(--surface));
+}
+
+/* the function the cursor is in: after the search rules on purpose, so where you are wins over a search match */
+.box.current > rect {
+  stroke: var(--vscode-focusBorder, var(--fn));
+  stroke-width: 3;
+}
+
+#search {
+  font: inherit;
+  width: 12em;
+  min-width: 0;
+  padding: 2px 6px;
+  color: var(--vscode-input-foreground, var(--ink));
+  background: var(--vscode-input-background, transparent);
+  border: 1px solid var(--vscode-input-border, var(--line));
+  border-radius: 2px;
+}
+
+#search:focus {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: -1px;
+}
+
+#search.no-match {
+  border-color: var(--vscode-inputValidation-warningBorder, var(--vscode-editorWarning-foreground));
+}
+
+/* the hover card: VS Code's own hover colours, so it looks like an editor hover */
+/* `display: grid` below would override the `hidden` attribute (author CSS beats the browser's own [hidden] rule):
+   without this, the empty card showed in the corner (seen in a real-browser render; happy-dom doesn't apply it) */
+.card[hidden] {
+  display: none;
+}
+
+.card {
+  position: fixed;
+  z-index: 10;
+  max-width: min(420px, 80vw);
+  padding: 8px 10px;
+  display: grid;
+  gap: 4px;
+  color: var(--vscode-editorHoverWidget-foreground, var(--ink));
+  background: var(--vscode-editorHoverWidget-background, var(--surface));
+  border: 1px solid var(--vscode-editorHoverWidget-border, var(--line));
+  border-radius: 4px;
+  box-shadow: 0 2px 8px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.36));
+  pointer-events: none;
+}
+
+.card-title {
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-weight: 600;
+}
+
+.card-subtitle,
+.card-footer {
+  color: var(--muted);
+  font-size: 0.92em;
+}
+
+.card-code {
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+}
+
+.card-doc {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 12em;
+  overflow: hidden;
+}

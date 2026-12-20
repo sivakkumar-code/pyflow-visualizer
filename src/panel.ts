@@ -1,18 +1,32 @@
 // The file-map panel, from the extension's side: one panel, beside the editor, reused for every file.
 import * as vscode from "vscode";
 
+import type { FileMap } from "./analyzer/protocol";
 import { isToExtension, type ToExtension, type ToPanel } from "./webview/messages";
+import { PANEL_BODY } from "./webview/page";
 
 const VIEW_TYPE = "pyflow.fileMap";
 const RENDER_TIMEOUT_MS = 30_000;
 
 export type RenderReport = Extract<ToExtension, { type: "rendered" | "failed" }> | { type: "timeout" };
 
+/** What the panel shows and has done: for the log, and for the hidden `pyflow.debugState` command (tests). */
+export interface PanelDebugState {
+  file: string | null; // the file shown (fsPath), or null when the panel shows nothing
+  renders: number; // pictures drawn since the panel opened
+  lastReport: RenderReport | null;
+  cursorLine: number | null; // the last cursor line sent to the panel
+  error: string | null; // the problem shown in the panel, if any
+}
+
 export class FileMapPanel {
   private static current: FileMapPanel | undefined;
 
+  private uri: vscode.Uri | undefined; // the file shown
   private lastMessage: ToPanel | undefined; // re-sent when the panel's page reloads (hidden, then shown again)
+  private cursorLine: number | null = null;
   private waiting: ((report: RenderReport) => void) | undefined;
+  private readonly debug: PanelDebugState = { file: null, renders: 0, lastReport: null, cursorLine: null, error: null };
 
   private constructor(
     private readonly panel: vscode.WebviewPanel,
@@ -27,29 +41,75 @@ export class FileMapPanel {
     });
   }
 
-  /** Show `message` in the panel (opening it beside the editor if needed); resolves when it has been drawn. */
-  static show(extensionUri: vscode.Uri, log: vscode.LogOutputChannel, message: ToPanel): Promise<RenderReport> {
-    let panel = FileMapPanel.current;
-    if (panel === undefined) {
-      const webviewPanel = vscode.window.createWebviewPanel(
-        VIEW_TYPE,
-        "PyFlow",
-        { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
-        {
-          enableScripts: true,
-          localResourceRoots: [vscode.Uri.joinPath(extensionUri, "dist"), vscode.Uri.joinPath(extensionUri, "media")],
-        },
-      );
-      webviewPanel.webview.html = panelHtml(webviewPanel.webview, extensionUri);
-      panel = new FileMapPanel(webviewPanel, log);
-      FileMapPanel.current = panel;
-    } else {
-      panel.panel.reveal(vscode.ViewColumn.Beside, true);
-    }
-    return panel.post(message);
+  /** The file the open panel shows, or undefined if no panel is open. */
+  static shownFile(): vscode.Uri | undefined {
+    return FileMapPanel.current?.uri;
   }
 
-  private post(message: ToPanel): Promise<RenderReport> {
+  static isOpen(): boolean {
+    return FileMapPanel.current !== undefined;
+  }
+
+  static debugState(): PanelDebugState | null {
+    return FileMapPanel.current ? { ...FileMapPanel.current.debug } : null;
+  }
+
+  /** Draw a file map (opening the panel beside the editor if needed); resolves when it has been drawn. */
+  static showMap(
+    extensionUri: vscode.Uri,
+    log: vscode.LogOutputChannel,
+    file: { uri: vscode.Uri; name: string; fileMap: FileMap; keepView: boolean },
+  ): Promise<RenderReport> {
+    const panel = FileMapPanel.open(extensionUri, log);
+    panel.uri = file.uri;
+    panel.debug.file = file.uri.fsPath;
+    panel.debug.error = null;
+    return panel.post({ type: "show", fileName: file.name, fileMap: file.fileMap, keepView: file.keepView });
+  }
+
+  /** Show a problem in the open panel instead of a picture (or above the last picture, with keepDrawing). */
+  static showError(file: { uri: vscode.Uri; name: string; text: string; keepDrawing: boolean }): void {
+    const panel = FileMapPanel.current;
+    if (panel === undefined) return;
+    panel.uri = file.uri;
+    panel.debug.file = file.uri.fsPath;
+    panel.debug.error = file.text;
+    const message: ToPanel = { type: "error", fileName: file.name, text: file.text, keepDrawing: file.keepDrawing };
+    panel.lastMessage = file.keepDrawing ? panel.lastMessage : message;
+    void panel.panel.webview.postMessage(message);
+  }
+
+  /** Tell the panel which line the cursor is on in the shown file (null: in another file). */
+  static sendCursor(line: number | null): void {
+    const panel = FileMapPanel.current;
+    if (panel === undefined || panel.cursorLine === line) return;
+    panel.cursorLine = line;
+    panel.debug.cursorLine = line;
+    void panel.panel.webview.postMessage({ type: "cursor", line } satisfies ToPanel);
+  }
+
+  private static open(extensionUri: vscode.Uri, log: vscode.LogOutputChannel): FileMapPanel {
+    const existing = FileMapPanel.current;
+    if (existing !== undefined) {
+      if (!existing.panel.visible) existing.panel.reveal(vscode.ViewColumn.Beside, true);
+      return existing;
+    }
+    const webviewPanel = vscode.window.createWebviewPanel(
+      VIEW_TYPE,
+      "PyFlow",
+      { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true },
+      {
+        enableScripts: true,
+        localResourceRoots: [vscode.Uri.joinPath(extensionUri, "dist"), vscode.Uri.joinPath(extensionUri, "media")],
+      },
+    );
+    webviewPanel.webview.html = panelHtml(webviewPanel.webview, extensionUri);
+    const panel = new FileMapPanel(webviewPanel, log);
+    FileMapPanel.current = panel;
+    return panel;
+  }
+
+  private post(message: Extract<ToPanel, { type: "show" }>): Promise<RenderReport> {
     this.panel.title = `PyFlow: ${baseName(message.fileName)}`;
     this.lastMessage = message;
     this.waiting?.({ type: "failed", message: "replaced by a newer file" });
@@ -60,6 +120,8 @@ export class FileMapPanel {
       this.waiting = (result) => {
         clearTimeout(timer);
         this.waiting = undefined;
+        this.debug.lastReport = result;
+        if (result.type === "rendered") this.debug.renders += 1;
         resolve(result);
       };
     });
@@ -75,13 +137,32 @@ export class FileMapPanel {
     switch (message.type) {
       case "ready":
         if (this.lastMessage !== undefined) void this.panel.webview.postMessage(this.lastMessage);
+        if (this.cursorLine !== null) void this.panel.webview.postMessage({ type: "cursor", line: this.cursorLine });
         break;
       case "rendered":
       case "failed":
         this.waiting?.(message);
         break;
+      case "reveal":
+        if (this.uri !== undefined) void revealLine(this.uri, message.line);
+        break;
     }
   }
+}
+
+/** Show `line` (1-based) of `uri` in an editor (not in the panel's column), with the cursor at its start. */
+export async function revealLine(uri: vscode.Uri, line: number): Promise<vscode.TextEditor> {
+  const visible = vscode.window.visibleTextEditors.find((e) => e.document.uri.toString() === uri.toString());
+  const document = await vscode.workspace.openTextDocument(uri);
+  const target = Math.min(Math.max(line - 1, 0), document.lineCount - 1);
+  const start = new vscode.Position(target, document.lineAt(target).firstNonWhitespaceCharacterIndex);
+  const editor = await vscode.window.showTextDocument(document, {
+    viewColumn: visible?.viewColumn ?? vscode.ViewColumn.One,
+    selection: new vscode.Range(start, start),
+    preserveFocus: false,
+  });
+  editor.revealRange(new vscode.Range(start, start), vscode.TextEditorRevealType.InCenterIfOutsideViewport);
+  return editor;
 }
 
 function panelHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
@@ -105,17 +186,7 @@ function panelHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
 <title>PyFlow</title>
 </head>
 <body>
-<header>
-  <span id="title"></span>
-  <span id="status" class="status">Reading the file…</span>
-  <span class="tools">
-    <button id="imports" aria-pressed="false" title="Draw the packages this file imports, and which functions use them">Show imports</button>
-    <button id="zoom-out" title="Zoom out (-)" aria-label="Zoom out">−</button>
-    <button id="zoom-in" title="Zoom in (+)" aria-label="Zoom in">+</button>
-    <button id="fit" title="Fit to the panel (0)">Fit</button>
-  </span>
-</header>
-<svg id="map" role="img" aria-label="File map: functions and classes as boxes, calls as arrows"></svg>
+${PANEL_BODY}
 <script nonce="${nonce}" src="${script.toString()}"></script>
 </body>
 </html>`;

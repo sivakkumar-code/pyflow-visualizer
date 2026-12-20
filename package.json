@@ -39,6 +39,16 @@
         "command": "pyflow.show",
         "title": "Show",
         "category": "PyFlow"
+      },
+      {
+        "command": "pyflow.revealInEditor",
+        "title": "Reveal Line in Editor",
+        "category": "PyFlow"
+      },
+      {
+        "command": "pyflow.debugState",
+        "title": "Debug State",
+        "category": "PyFlow"
       }
     ],
     "menus": {
@@ -46,6 +56,14 @@
         {
           "command": "pyflow.show",
           "when": "editorLangId == python"
+        },
+        {
+          "command": "pyflow.revealInEditor",
+          "when": "false"
+        },
+        {
+          "command": "pyflow.debugState",
+          "when": "false"
         }
       ],
       "editor/title": [

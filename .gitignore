@@ -30,3 +30,6 @@ ROADMAP.md
 !.vscode/tasks.json
 .idea/
 .DS_Store
+
+# created and deleted by the extension tests
+tests/extension/workspace/live-test-*.py

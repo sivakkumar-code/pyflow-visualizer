@@ -29,10 +29,8 @@ function drawBox(doc: Document, box: SceneBox): SVGGElement {
   });
   if (box.line !== null) group.setAttribute("data-line", String(box.line));
 
-  const tooltip = element(doc, "title", {});
-  tooltip.textContent =
-    box.badge === null ? `${box.label}\n${box.detail}` : `${box.label}\n${box.detail}\n${box.badge}`;
-  group.append(tooltip);
+  // A description for screen readers. (Not an SVG <title>: that tooltip would pop up over the panel's hover card.)
+  group.setAttribute("aria-label", [box.label, box.detail, box.badge].filter((part) => part !== null).join(", "));
 
   group.append(element(doc, "rect", { width: fmt(box.width), height: fmt(box.height), rx: "6" }));
   group.append(text(doc, box.label, { class: "label", x: "14", y: "22" }));
@@ -43,10 +41,11 @@ function drawBox(doc: Document, box: SceneBox): SVGGElement {
 
 function drawEdge(doc: Document, edge: SceneEdge): SVGGElement {
   const group = element(doc, "g", { class: `edge edge-${edge.kind}`, "data-id": edge.id });
-  const tooltip = element(doc, "title", {});
   const calls = edge.count === 1 ? "1 call" : `${String(edge.count)} calls`;
-  tooltip.textContent = `${calls}${edge.awaited ? " (awaited)" : ""}, line${edge.lines.length === 1 ? "" : "s"} ${edge.lines.join(", ")}`;
-  group.append(tooltip);
+  group.setAttribute(
+    "aria-label",
+    `${calls}${edge.awaited ? " (awaited)" : ""}, line${edge.lines.length === 1 ? "" : "s"} ${edge.lines.join(", ")}`,
+  );
 
   const d = edge.points.map((p, i) => `${i === 0 ? "M" : "L"}${fmt(p.x)} ${fmt(p.y)}`).join(" ");
   group.append(element(doc, "path", { d, "marker-end": `url(#arrow-${edge.kind})` }));

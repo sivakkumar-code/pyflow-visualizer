@@ -20,6 +20,49 @@ async function open(name: string): Promise<vscode.TextDocument> {
   return document;
 }
 
+interface DebugState {
+  file: string | null;
+  renders: number;
+  cursorLine: number | null;
+  error: string | null;
+}
+
+/** The panel's state, from the hidden pyflow.debugState command (the test can't see inside the panel itself). */
+let lastDebug: DebugState | null = null;
+function debugState(): DebugState | null {
+  return lastDebug;
+}
+
+/** Wait until `check()` is true (re-reading the panel's state), or fail after `ms`. */
+async function waitFor(check: () => boolean, what: string, ms = 10_000): Promise<void> {
+  const deadline = Date.now() + ms;
+  for (;;) {
+    lastDebug = (await vscode.commands.executeCommand<DebugState | null>("pyflow.debugState")) ?? null;
+    if (check()) return;
+    if (Date.now() > deadline)
+      throw new Error(`timed out waiting for ${what}; panel state: ${JSON.stringify(lastDebug)}`);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+let fresh = 0;
+/**
+ * A new file name for each test. Reusing one name fails: VS Code keeps a deleted file's document in memory, and a
+ * re-created file with the same name gets that stale document back, which then refuses edits.
+ */
+function freshFile(): vscode.Uri {
+  fresh += 1;
+  return workspaceFile(`live-test-${String(Date.now())}-${String(fresh)}.py`);
+}
+
+/** Append `text` to the end of `document` (in the editor, not yet saved). */
+async function edit(document: vscode.TextDocument, text: string): Promise<void> {
+  const end = document.lineAt(document.lineCount - 1).range.end;
+  const change = new vscode.WorkspaceEdit();
+  change.insert(document.uri, end, text);
+  assert.ok(await vscode.workspace.applyEdit(change), "the edit was applied");
+}
+
 /** The labels of every open PyFlow panel tab. */
 function pyflowTabs(): string[] {
   return vscode.window.tabGroups.all
@@ -115,6 +158,74 @@ const checks: [string, () => Promise<void>][] = [
         kind: "warning",
         text: "PyFlow works on Python files. notes.md is markdown.",
       });
+    },
+  ],
+  [
+    "clicking in the map opens that line in the editor",
+    async () => {
+      const uri = workspaceFile("shapes.py");
+      const line = await vscode.commands.executeCommand<number>("pyflow.revealInEditor", uri, 5);
+      assert.equal(line, 5);
+      const editor = vscode.window.activeTextEditor;
+      assert.equal(editor?.document.uri.toString(), uri.toString());
+      assert.equal(editor.selection.active.line, 4); // 0-based
+      assert.equal(editor.selection.active.character, 4); // at the first non-blank character of `def describe`
+    },
+  ],
+  [
+    "the cursor's line in the shown file reaches the panel",
+    async () => {
+      const editor = await vscode.window.showTextDocument(workspaceFile("shapes.py"));
+      editor.selection = new vscode.Selection(2, 0, 2, 0); // line 3: inside Shape.area
+      await waitFor(() => debugState()?.cursorLine === 3, "cursor line 3");
+    },
+  ],
+  [
+    "switching to another Python file switches the map",
+    async () => {
+      await open("sample.py");
+      await waitFor(() => debugState()?.file?.endsWith("sample.py") === true, "the map follows to sample.py");
+      assert.deepEqual(pyflowTabs(), ["PyFlow: sample.py"]);
+    },
+  ],
+  [
+    "saving the shown file redraws it",
+    async () => {
+      const uri = freshFile();
+      await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode("def one():\n    return 1\n"));
+      try {
+        const document = await vscode.workspace.openTextDocument(uri);
+        await vscode.window.showTextDocument(document);
+        await waitFor(() => debugState()?.file === uri.fsPath, "the map follows to the new file");
+        const before = debugState()?.renders ?? 0;
+        await edit(document, "\ndef two():\n    return one()\n");
+        await document.save();
+        await waitFor(() => (debugState()?.renders ?? 0) > before, "a redraw after the save");
+        assert.equal(debugState()?.error, null);
+      } finally {
+        await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+        await vscode.workspace.fs.delete(uri);
+      }
+    },
+  ],
+  [
+    "saving the shown file with a syntax error keeps the last picture and shows the problem",
+    async () => {
+      const uri = freshFile();
+      await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode("def one():\n    return 1\n"));
+      try {
+        const document = await vscode.workspace.openTextDocument(uri);
+        await vscode.window.showTextDocument(document);
+        await waitFor(() => debugState()?.file === uri.fsPath, "the map follows to the new file");
+        await waitFor(() => (debugState()?.renders ?? 0) > 0 && debugState()?.error === null, "the first picture");
+        await edit(document, "\ndef broken(:\n");
+        await document.save();
+        await waitFor(() => debugState()?.error?.includes("isn't valid Python (line 4)") === true, "the problem shown");
+        assert.equal(debugState()?.file, uri.fsPath);
+      } finally {
+        await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+        await vscode.workspace.fs.delete(uri);
+      }
     },
   ],
   [

@@ -35,6 +35,18 @@ It reads your code; it never runs it.
   - zoom with pinch or ⌘/Ctrl + scroll (or `+`, `−`, and `0` to fit), and move the map by dragging or scrolling;
   - colours follow your VS Code theme. The same panel is reused for the next file.
 
+  And it's interactive:
+
+  | Do this                         | And                                                                                                            |
+  | ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+  | click a box                     | the editor opens that function or class at its `def` line                                                      |
+  | click an arrow                  | the editor opens the call; click again for the next call when it's `×2` or more                                |
+  | point at a box or arrow         | a card shows its signature, decorators and docstring; its callers and callees stay bright while the rest fades |
+  | move the cursor in the file     | the function you're in is outlined in the map                                                                  |
+  | switch to another `.py` tab     | the map switches with you (while the panel is open)                                                            |
+  | save the file                   | the map redraws, keeping your zoom; a syntax error keeps the last picture and says where                       |
+  | type in **Find** (or press `/`) | matching names are outlined; Enter centres the next one, Escape clears                                         |
+
   Problems are explained in one sentence (file isn't valid Python, no Python found, Python too old, file too big,
   took too long); technical details go to the **PyFlow** output panel.
 
@@ -124,13 +136,14 @@ release, every analyzer check on Python 3.14, the analyzer's tests on Python 3.1
 Each step lives on its own branch (`step-00-…`, `step-01-…`) and builds on the one before, so you can see what was
 added and why. `main` is the latest finished step.
 
-| Step  | What it added                                                                                       |
-| ----- | --------------------------------------------------------------------------------------------------- |
-| ✅ 00 | Extension skeleton: one command, strict TypeScript, esbuild, F5 launch                              |
-| ✅ 01 | Quality gates for both languages, tests inside a real VS Code, analyzer skeleton, GitHub Actions CI |
-| ✅ 02 | Analyzer file map: imports, symbols and resolved calls as schema-checked JSON; golden-file tests    |
-| ✅ 03 | The bridge: your interpreter, safe process launch, time and size limits, clear messages             |
-| ✅ 04 | The file map panel: boxes and arrows laid out by elkjs, theme colours, zoom and pan, "Show imports" |
+| Step  | What it added                                                                                                 |
+| ----- | ------------------------------------------------------------------------------------------------------------- |
+| ✅ 00 | Extension skeleton: one command, strict TypeScript, esbuild, F5 launch                                        |
+| ✅ 01 | Quality gates for both languages, tests inside a real VS Code, analyzer skeleton, GitHub Actions CI           |
+| ✅ 02 | Analyzer file map: imports, symbols and resolved calls as schema-checked JSON; golden-file tests              |
+| ✅ 03 | The bridge: your interpreter, safe process launch, time and size limits, clear messages                       |
+| ✅ 04 | The file map panel: boxes and arrows laid out by elkjs, theme colours, zoom and pan, "Show imports"           |
+| ✅ 05 | Interactive map: click to open code, hover cards and highlights, follow cursor and file, live refresh, search |
 
 ## License
 

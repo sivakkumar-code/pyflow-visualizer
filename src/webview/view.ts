@@ -48,3 +48,8 @@ export function pan(view: ViewBox, dx: number, dy: number, viewport: { width: nu
   const scale = scaleOf(view, viewport);
   return { ...view, x: view.x - dx / scale, y: view.y - dy / scale };
 }
+
+/** The same zoom, moved so that `point` (in drawing coordinates) is in the centre of the panel. */
+export function centerOn(view: ViewBox, point: { x: number; y: number }): ViewBox {
+  return { ...view, x: point.x - view.width / 2, y: point.y - view.height / 2 };
+}

@@ -102,6 +102,9 @@ describe("renderScene", () => {
     renderScene(svg, scene);
     const texts = [...svg.querySelectorAll('[data-id="Shape.area"] text')].map((t) => t.textContent);
     expect(texts).toEqual(["area()", "method · lines 2–3", "2 unresolved calls"]);
+    expect(svg.querySelector('[data-id="Shape.area"]')?.getAttribute("aria-label")).toBe(
+      "area(), method · lines 2–3, 2 unresolved calls",
+    );
   });
 
   it("draws the arrow through its points, with its count and 'await'", () => {
@@ -119,7 +122,8 @@ describe("renderScene", () => {
       "91",
       "end",
     ]);
-    expect(edge?.querySelector("title")?.textContent).toBe("3 calls (awaited), lines 2, 3, 3");
+    expect(edge?.getAttribute("aria-label")).toBe("3 calls (awaited), lines 2, 3, 3");
+    expect(svg.querySelector("title")).toBeNull(); // no native tooltip competing with the hover card
   });
 
   it("shows text from the code as text, never as markup", () => {

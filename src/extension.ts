@@ -9,99 +9,167 @@ import {
   looksLikePythonExtensionApi,
 } from "./analyzer/interpreter";
 import { editorProblem, outcomeMessage, type ShowMessage, summarize } from "./message";
-import { FileMapPanel } from "./panel";
+import { FileMapPanel, revealLine } from "./panel";
 
 const PYTHON_EXTENSION_ID = "ms-python.python";
 const PYTHON_EXTENSION_TIMEOUT_MS = 10_000;
 
 export function activate(context: vscode.ExtensionContext): void {
   const log = vscode.window.createOutputChannel("PyFlow", { log: true });
-  const analyzer = new Analyzer();
-  const analyzerDir = vscode.Uri.joinPath(context.extensionUri, "python").fsPath;
+  const pyflow = new PyFlow(
+    new Analyzer(),
+    vscode.Uri.joinPath(context.extensionUri, "python").fsPath,
+    context.extensionUri,
+    log,
+  );
 
-  // Command palette: "PyFlow: Show" (listed while a Python file is active), or the button in the editor title.
-  const show = vscode.commands.registerCommand("pyflow.show", async (): Promise<ShowMessage> => {
-    const message = await showActiveFile(analyzer, analyzerDir, context.extensionUri, log);
-    // Not awaited: the promise only settles when the user closes the notification, and the command
-    // shouldn't wait for that. Returning the message lets the extension tests check what was shown.
-    switch (message.kind) {
-      case "info":
-        break; // success: the picture in the panel is the answer, no pop-up needed
-      case "warning":
-        void vscode.window.showWarningMessage(message.text);
-        break;
-      case "error":
-        void vscode.window.showErrorMessage(message.text);
-        break;
-    }
-    return message;
-  });
+  context.subscriptions.push(
+    log,
+    // Command palette: "PyFlow: Show" (listed while a Python file is active), or the button in the editor title.
+    vscode.commands.registerCommand("pyflow.show", async (): Promise<ShowMessage> => {
+      const message = await pyflow.showActiveEditor();
+      // Not awaited: the promise only settles when the user closes the notification, and the command
+      // shouldn't wait for that. Returning the message lets the extension tests check what was shown.
+      if (message.kind === "warning") void vscode.window.showWarningMessage(message.text);
+      if (message.kind === "error") void vscode.window.showErrorMessage(message.text);
+      return message; // success: the picture in the panel is the answer, no pop-up
+    }),
+    // Hidden from the command palette (package.json): what clicking in the panel does, and test/diagnostic access.
+    vscode.commands.registerCommand("pyflow.revealInEditor", async (uri: vscode.Uri, line: number) => {
+      const editor = await revealLine(uri, line);
+      return editor.selection.active.line + 1;
+    }),
+    vscode.commands.registerCommand("pyflow.debugState", () => FileMapPanel.debugState()),
 
-  // A changed setting (e.g. a new pythonPath) means the version checks must run again.
-  const settingsChanged = vscode.workspace.onDidChangeConfiguration((event) => {
-    if (event.affectsConfiguration("pyflow")) analyzer.reset();
-  });
-
-  // Everything pushed here is cleaned up when the extension is deactivated.
-  context.subscriptions.push(show, settingsChanged, log);
+    // Saving the shown file redraws it, keeping the zoom.
+    vscode.workspace.onDidSaveTextDocument((document) => {
+      if (FileMapPanel.shownFile()?.toString() === document.uri.toString()) void pyflow.refresh(document, "save");
+    }),
+    // Switching to another Python file switches the map (only while the panel is open).
+    vscode.window.onDidChangeActiveTextEditor((editor) => {
+      pyflow.followEditor(editor);
+    }),
+    // The function under the cursor is highlighted in the map.
+    vscode.window.onDidChangeTextEditorSelection((event) => {
+      pyflow.sendCursor(event.textEditor);
+    }),
+    // A changed setting (e.g. a new pythonPath) means the version checks must run again.
+    vscode.workspace.onDidChangeConfiguration((event) => {
+      if (event.affectsConfiguration("pyflow")) pyflow.analyzer.reset();
+    }),
+  );
 }
 
 export function deactivate(): void {
   // Nothing to clean up by hand: everything is disposed through context.subscriptions.
 }
 
-async function showActiveFile(
-  analyzer: Analyzer,
-  analyzerDir: string,
-  extensionUri: vscode.Uri,
-  log: vscode.LogOutputChannel,
-): Promise<ShowMessage> {
-  const editor = vscode.window.activeTextEditor;
-  const document = editor?.document;
-  const fileName = document ? vscode.workspace.asRelativePath(document.uri) : "";
-  const problem = editorProblem(
-    document && { languageId: document.languageId, fileName, isSavedFile: document.uri.scheme === "file" },
-    vscode.workspace.isTrusted,
-  );
-  if (problem !== null) return problem;
-  if (document === undefined) return { kind: "warning", text: "PyFlow: open a Python file first." }; // for the type checker: editorProblem already covers this
+/** Why the map is being drawn: the command (problems pop up), a save or a tab switch (problems go in the panel). */
+type Reason = "command" | "save" | "follow";
 
-  const settings = vscode.workspace.getConfiguration("pyflow", document.uri);
-  const interpreter = await findInterpreter(settings, document.uri, log);
-  const outcome = await vscode.window.withProgress(
-    { location: vscode.ProgressLocation.Window, title: `PyFlow: reading ${fileName}` },
-    () =>
-      analyzer.analyze({
-        file: document.uri.fsPath,
-        interpreter,
-        analyzerDir,
-        timeoutMs: settings.get<number>("timeoutSeconds", 10) * 1000,
-        maxFileBytes: settings.get<number>("maxFileSizeKB", 1024) * 1024,
-      }),
-  );
+const FOLLOW_DELAY_MS = 250; // switching tabs quickly analyses only the tab you stop on
 
-  if (outcome.kind !== "ok") {
-    if (outcome.kind === "failed") log.error(`${fileName}: ${outcome.detail}`);
-    else log.warn(`${fileName}: ${outcome.kind}`);
-    return outcomeMessage(fileName, outcome);
+class PyFlow {
+  private ticket = 0; // increases with each request: an older request finishing late can't overwrite a newer one
+  private followTimer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(
+    readonly analyzer: Analyzer,
+    private readonly analyzerDir: string,
+    private readonly extensionUri: vscode.Uri,
+    private readonly log: vscode.LogOutputChannel,
+  ) {}
+
+  async showActiveEditor(): Promise<ShowMessage> {
+    const document = vscode.window.activeTextEditor?.document;
+    const fileName = document ? vscode.workspace.asRelativePath(document.uri) : "";
+    const problem = editorProblem(
+      document && { languageId: document.languageId, fileName, isSavedFile: document.uri.scheme === "file" },
+      vscode.workspace.isTrusted,
+    );
+    if (problem !== null) return problem;
+    if (document === undefined) return { kind: "warning", text: "PyFlow: open a Python file first." }; // for the type checker
+    return this.refresh(document, "command");
   }
 
-  log.info(
-    `${fileName}: analyzed in ${String(outcome.durationMs)} ms with ${interpreter.path} (Python ${outcome.python})`,
-  );
-  const report = await FileMapPanel.show(extensionUri, log, { type: "show", fileName, fileMap: outcome.fileMap });
-  switch (report.type) {
-    case "rendered":
-      log.info(
-        `${fileName}: drew ${String(report.boxes)} boxes and ${String(report.arrows)} arrows in ${String(report.ms)} ms`,
-      );
-      return { kind: "info", text: `PyFlow: showing ${fileName}: ${summarize(outcome.fileMap)}.` };
-    case "failed":
-      log.error(`${fileName}: the panel couldn't draw it: ${report.message}`);
-      return { kind: "error", text: 'PyFlow couldn\'t draw this file. The details are in the "PyFlow" output panel.' };
-    case "timeout":
-      log.error(`${fileName}: the panel didn't report back within 30 seconds`);
-      return { kind: "error", text: `PyFlow: drawing ${fileName} took too long. Try a smaller file.` };
+  followEditor(editor: vscode.TextEditor | undefined): void {
+    if (editor === undefined || !FileMapPanel.isOpen() || !vscode.workspace.isTrusted) return;
+    const document = editor.document;
+    if (document.languageId !== "python" || document.uri.scheme !== "file") return;
+    if (FileMapPanel.shownFile()?.toString() === document.uri.toString()) {
+      this.sendCursor(editor);
+      return;
+    }
+    clearTimeout(this.followTimer);
+    this.followTimer = setTimeout(() => {
+      void this.refresh(document, "follow");
+    }, FOLLOW_DELAY_MS);
+  }
+
+  sendCursor(editor: vscode.TextEditor | undefined): void {
+    if (!FileMapPanel.isOpen()) return;
+    const shown = FileMapPanel.shownFile();
+    const inShownFile = editor !== undefined && shown?.toString() === editor.document.uri.toString();
+    FileMapPanel.sendCursor(inShownFile ? editor.selection.active.line + 1 : null);
+  }
+
+  async refresh(document: vscode.TextDocument, reason: Reason): Promise<ShowMessage> {
+    const ticket = ++this.ticket;
+    const fileName = vscode.workspace.asRelativePath(document.uri);
+    const settings = vscode.workspace.getConfiguration("pyflow", document.uri);
+    const interpreter = await findInterpreter(settings, document.uri, this.log);
+    const outcome = await vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Window, title: `PyFlow: reading ${fileName}` },
+      () =>
+        this.analyzer.analyze({
+          file: document.uri.fsPath,
+          interpreter,
+          analyzerDir: this.analyzerDir,
+          timeoutMs: settings.get<number>("timeoutSeconds", 10) * 1000,
+          maxFileBytes: settings.get<number>("maxFileSizeKB", 1024) * 1024,
+        }),
+    );
+    const outdated: ShowMessage = { kind: "info", text: `PyFlow: skipped ${fileName}: a newer request replaced it.` };
+    if (ticket !== this.ticket) return outdated;
+
+    if (outcome.kind !== "ok") {
+      if (outcome.kind === "failed") this.log.error(`${fileName}: ${outcome.detail}`);
+      else this.log.warn(`${fileName}: ${outcome.kind} (${reason})`);
+      const message = outcomeMessage(fileName, outcome);
+      if (reason !== "command") {
+        const sameFile = FileMapPanel.shownFile()?.toString() === document.uri.toString();
+        FileMapPanel.showError({ uri: document.uri, name: fileName, text: message.text, keepDrawing: sameFile });
+      }
+      return message;
+    }
+
+    this.log.info(
+      `${fileName}: analyzed in ${String(outcome.durationMs)} ms with ${interpreter.path} (Python ${outcome.python}) (${reason})`,
+    );
+    const report = await FileMapPanel.showMap(this.extensionUri, this.log, {
+      uri: document.uri,
+      name: fileName,
+      fileMap: outcome.fileMap,
+      keepView: reason === "save",
+    });
+    if (ticket !== this.ticket) return outdated;
+    this.sendCursor(vscode.window.activeTextEditor);
+    switch (report.type) {
+      case "rendered":
+        this.log.info(
+          `${fileName}: drew ${String(report.boxes)} boxes and ${String(report.arrows)} arrows in ${String(report.ms)} ms`,
+        );
+        return { kind: "info", text: `PyFlow: showing ${fileName}: ${summarize(outcome.fileMap)}.` };
+      case "failed":
+        this.log.error(`${fileName}: the panel couldn't draw it: ${report.message}`);
+        return {
+          kind: "error",
+          text: 'PyFlow couldn\'t draw this file. The details are in the "PyFlow" output panel.',
+        };
+      case "timeout":
+        this.log.error(`${fileName}: the panel didn't report back within 30 seconds`);
+        return { kind: "error", text: `PyFlow: drawing ${fileName} took too long. Try a smaller file.` };
+    }
   }
 }
 

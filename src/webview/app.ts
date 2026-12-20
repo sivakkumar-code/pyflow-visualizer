@@ -1,0 +1,409 @@
+// The file-map panel as an app: everything the page does, given the page (`doc`) and VS Code's messaging (`api`).
+// main.ts starts it inside the webview; unit tests start it in a simulated page with a fake `api`.
+import { summarize } from "../message";
+import { fileMapToGraph } from "./graph";
+import {
+  boxAtLine,
+  boxCard,
+  callLine,
+  type Card,
+  connections,
+  edgeCard,
+  type GraphIndex,
+  indexGraph,
+  isClick,
+  placeCard,
+  type Rect,
+  searchMatches,
+} from "./interaction";
+import { layoutGraph, type Scene } from "./layout";
+import { isToPanel, type ToExtension, type ToPanel } from "./messages";
+import { renderScene } from "./render";
+import { centerOn, fit, pan, type ViewBox, zoom } from "./view";
+
+export interface PanelState {
+  imports: boolean; // "Show imports" is on
+}
+
+export interface VsCodeApi {
+  postMessage(message: ToExtension): void;
+  getState(): unknown; // kept by VS Code while the panel exists, even when its page reloads
+  setState(state: PanelState): void;
+}
+
+export interface PanelApp {
+  /** Handle one message from the extension; resolves when it's fully handled (drawn, for "show"). */
+  receive(message: unknown): Promise<void>;
+}
+
+type ShowMessage = Extract<ToPanel, { type: "show" }>;
+
+export function createPanelApp(doc: Document, api: VsCodeApi): PanelApp {
+  const win = doc.defaultView ?? window;
+  const required = <T extends Element>(selector: string, type: abstract new () => T): T => {
+    const found = doc.querySelector(selector);
+    if (!(found instanceof type)) throw new Error(`the panel's page has no ${type.name} at ${selector}`);
+    return found;
+  };
+  const svg = required("#map", SVGSVGElement);
+  const title = required("#title", HTMLElement);
+  const status = required("#status", HTMLElement);
+  const importsButton = required("#imports", HTMLButtonElement);
+  const search = required("#search", HTMLInputElement);
+  const card = required("#card", HTMLElement);
+
+  const saved = api.getState();
+  let showImports = typeof saved === "object" && saved !== null && (saved as Partial<PanelState>).imports === true;
+
+  let lastShow: ShowMessage | undefined; // redrawn when "Show imports" changes, without asking the extension again
+  let index: GraphIndex | undefined;
+  let scene: Scene | undefined;
+  let elements = new Map<string, Element>(); // data-id -> drawn element
+  let content = { width: 1, height: 1 };
+  let view: ViewBox = { x: 0, y: 0, width: 1, height: 1 };
+  let drawing = 0; // increases with each drawing, so a slow layout can't overwrite a newer one
+  let cursorLine: number | null = null;
+  let matches: string[] = [];
+  let matchIndex = -1;
+  const edgeClicks = new Map<string, number>();
+
+  // ---------- drawing ----------
+
+  function viewport(): { width: number; height: number } {
+    const rect = svg.getBoundingClientRect();
+    return { width: Math.max(rect.width, 1), height: Math.max(rect.height, 1) };
+  }
+
+  function apply(next: ViewBox): void {
+    view = next;
+    svg.setAttribute("viewBox", `${String(view.x)} ${String(view.y)} ${String(view.width)} ${String(view.height)}`);
+  }
+
+  function setStatus(text: string, isError: boolean): void {
+    status.textContent = text;
+    status.className = isError ? "status error" : "status";
+  }
+
+  async function show(message: ShowMessage): Promise<void> {
+    const keepView = message.keepView && lastShow?.fileName === message.fileName && scene !== undefined;
+    lastShow = message;
+    const ticket = ++drawing;
+    title.textContent = message.fileName;
+    setStatus("Laying out…", false);
+    const started = performance.now();
+    const graph = fileMapToGraph(message.fileMap, { imports: showImports });
+    const laidOut = await layoutGraph(graph);
+    if (ticket !== drawing) return; // a newer message arrived while this one was being laid out
+
+    index = indexGraph(graph);
+    scene = laidOut;
+    hideCard();
+    content = renderScene(svg, laidOut);
+    elements = new Map([...svg.querySelectorAll("[data-id]")].map((el) => [el.getAttribute("data-id") ?? "", el]));
+    edgeClicks.clear();
+    setStatus(
+      message.fileMap.symbols.length === 0 ? "No functions or classes in this file." : summarize(message.fileMap),
+      false,
+    );
+    if (!keepView) apply(fit(content, viewport()));
+    markCursor();
+    runSearch(false);
+    api.postMessage({
+      type: "rendered",
+      boxes: laidOut.boxes.length,
+      arrows: laidOut.edges.length,
+      ms: Math.round(performance.now() - started),
+    });
+  }
+
+  function showError(message: Extract<ToPanel, { type: "error" }>): void {
+    title.textContent = message.fileName;
+    setStatus(
+      message.keepDrawing ? `${message.text} (showing the last version that could be read)` : message.text,
+      true,
+    );
+    if (!message.keepDrawing) {
+      ++drawing; // anything still being laid out is now out of date
+      svg.replaceChildren();
+      lastShow = undefined;
+      index = undefined;
+      scene = undefined;
+      elements = new Map();
+    }
+  }
+
+  async function receive(message: unknown): Promise<void> {
+    if (!isToPanel(message)) return;
+    switch (message.type) {
+      case "show":
+        try {
+          await show(message);
+        } catch (error) {
+          setStatus("PyFlow couldn't draw this file. The details are in the PyFlow output panel.", true);
+          api.postMessage({
+            type: "failed",
+            message: error instanceof Error ? (error.stack ?? error.message) : String(error),
+          });
+        }
+        break;
+      case "error":
+        showError(message);
+        break;
+      case "cursor":
+        cursorLine = message.line;
+        markCursor();
+        break;
+    }
+  }
+
+  // ---------- highlights: cursor, hover, search ----------
+
+  function setClass(ids: Iterable<string>, className: string): void {
+    for (const el of svg.querySelectorAll(`.${className}`)) el.classList.remove(className);
+    for (const id of ids) elements.get(id)?.classList.add(className);
+  }
+
+  function markCursor(): void {
+    const id = index !== undefined && cursorLine !== null ? boxAtLine(index, cursorLine) : null;
+    setClass(id === null ? [] : [id], "current");
+  }
+
+  function highlight(id: string | null): void {
+    if (index === undefined || id === null) {
+      svg.classList.remove("focusing");
+      setClass([], "lit");
+      return;
+    }
+    const edge = index.edges.get(id);
+    const lit = edge ? { boxes: new Set([edge.source, edge.target]), edges: new Set([id]) } : connections(index, id);
+    setClass([...lit.boxes, ...lit.edges], "lit");
+    svg.classList.add("focusing");
+  }
+
+  function runSearch(move: boolean): void {
+    matches = index === undefined ? [] : searchMatches(index, search.value);
+    if (matches.length === 0) matchIndex = -1;
+    else if (move) matchIndex = (matchIndex + 1) % matches.length;
+    else matchIndex = Math.min(matchIndex, matches.length - 1);
+    setClass(matches, "match");
+    const active = matches[matchIndex];
+    setClass(active === undefined ? [] : [active], "active-match");
+    search.classList.toggle("no-match", search.value.trim() !== "" && matches.length === 0);
+    if (move && active !== undefined) {
+      const box = scene?.boxes.find((b) => b.id === active);
+      if (box) apply(centerOn(view, { x: box.x + box.width / 2, y: box.y + box.height / 2 }));
+    }
+  }
+
+  // ---------- hover card ----------
+
+  function showCard(content: Card, anchor: Rect): void {
+    const line = (className: string, text: string): HTMLElement => {
+      const el = doc.createElement("div");
+      el.className = className;
+      el.textContent = text; // text, never HTML: docstrings come from the analyzed code
+      return el;
+    };
+    const parts = [line("card-title", content.title), line("card-subtitle", content.subtitle)];
+    for (const decorator of content.decorators) parts.push(line("card-code", decorator));
+    if (content.code !== null) parts.push(line("card-code", content.code));
+    if (content.docstring !== null) parts.push(line("card-doc", content.docstring));
+    if (content.footer !== null) parts.push(line("card-footer", content.footer));
+    card.replaceChildren(...parts);
+    card.hidden = false;
+    const place = placeCard(
+      anchor,
+      { width: card.offsetWidth, height: card.offsetHeight },
+      { width: win.innerWidth, height: win.innerHeight },
+    );
+    card.style.left = `${String(place.left)}px`;
+    card.style.top = `${String(place.top)}px`;
+  }
+
+  /** A box's card goes beside the box (never over it); an arrow is thin, so its card sits next to the pointer. */
+  function anchorFor(id: string, clientX: number, clientY: number): Rect {
+    const shape = elements.get(id)?.querySelector("rect");
+    if (index?.nodes.has(id) === true && shape) {
+      const r = shape.getBoundingClientRect();
+      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+    }
+    return { left: clientX, top: clientY + 8, right: clientX + 8, bottom: clientY + 8 };
+  }
+
+  function hideCard(): void {
+    card.hidden = true;
+  }
+
+  function hover(id: string | null, clientX: number, clientY: number): void {
+    highlight(id);
+    if (index === undefined || id === null) {
+      hideCard();
+      return;
+    }
+    const node = index.nodes.get(id);
+    const edge = index.edges.get(id);
+    if (node) showCard(boxCard(node), anchorFor(id, clientX, clientY));
+    else if (edge) showCard(edgeCard(edge, index), anchorFor(id, clientX, clientY));
+    else hideCard();
+  }
+
+  // ---------- click ----------
+
+  function click(id: string | null): void {
+    if (index === undefined || id === null) return;
+    const node = index.nodes.get(id);
+    if (node?.line != null) {
+      api.postMessage({ type: "reveal", line: node.line });
+      return;
+    }
+    const edge = index.edges.get(id);
+    if (edge) {
+      const clicks = edgeClicks.get(id) ?? 0;
+      const line = callLine(edge, clicks);
+      edgeClicks.set(id, clicks + 1);
+      if (line !== null) api.postMessage({ type: "reveal", line });
+    }
+  }
+
+  // ---------- pointer: drag to pan, click to open, hover for the card ----------
+
+  const idAt = (target: EventTarget | null): string | null =>
+    target instanceof Element ? (target.closest("[data-id]")?.getAttribute("data-id") ?? null) : null;
+
+  let press: { x: number; y: number; id: string | null; last: { x: number; y: number } } | null = null;
+  let hovered: string | null = null;
+
+  svg.addEventListener("pointerdown", (event) => {
+    press = {
+      x: event.clientX,
+      y: event.clientY,
+      id: idAt(event.target),
+      last: { x: event.clientX, y: event.clientY },
+    };
+    svg.setPointerCapture(event.pointerId);
+  });
+  svg.addEventListener("pointermove", (event) => {
+    if (press !== null) {
+      if (!isClick(press, { x: event.clientX, y: event.clientY })) {
+        svg.classList.add("dragging");
+        hideCard();
+      }
+      apply(pan(view, event.clientX - press.last.x, event.clientY - press.last.y, viewport()));
+      press.last = { x: event.clientX, y: event.clientY };
+      return;
+    }
+    const id = idAt(event.target);
+    if (id !== hovered) {
+      hovered = id;
+      hover(id, event.clientX, event.clientY);
+    } else if (id !== null && !card.hidden && index?.edges.has(id) === true) {
+      showCard(cardFor(id), anchorFor(id, event.clientX, event.clientY)); // an arrow's card follows the pointer
+    }
+  });
+  svg.addEventListener("pointerup", (event) => {
+    if (press !== null && isClick(press, { x: event.clientX, y: event.clientY })) click(press.id);
+    press = null;
+    svg.classList.remove("dragging");
+  });
+  svg.addEventListener("pointercancel", () => {
+    press = null;
+    svg.classList.remove("dragging");
+  });
+  svg.addEventListener("pointerleave", () => {
+    if (press !== null) return;
+    hovered = null;
+    hover(null, 0, 0);
+  });
+
+  function cardFor(id: string): Card {
+    const node = index?.nodes.get(id);
+    if (node) return boxCard(node);
+    const edge = index?.edges.get(id);
+    return edge && index
+      ? edgeCard(edge, index)
+      : { title: id, subtitle: "", code: null, decorators: [], docstring: null, footer: null };
+  }
+
+  // ---------- zoom ----------
+
+  function zoomBy(factor: number, clientX?: number, clientY?: number): void {
+    const rect = svg.getBoundingClientRect();
+    const at =
+      clientX === undefined || clientY === undefined || rect.width === 0
+        ? { fx: 0.5, fy: 0.5 }
+        : { fx: (clientX - rect.left) / rect.width, fy: (clientY - rect.top) / rect.height };
+    apply(zoom(view, factor, at, viewport()));
+  }
+
+  svg.addEventListener(
+    "wheel",
+    (event) => {
+      event.preventDefault();
+      hideCard();
+      if (event.ctrlKey || event.metaKey) {
+        zoomBy(Math.exp(-event.deltaY / 200), event.clientX, event.clientY); // pinch on a trackpad sends ctrlKey
+      } else {
+        apply(pan(view, -event.deltaX, -event.deltaY, viewport())); // two-finger scroll moves the drawing
+      }
+    },
+    { passive: false },
+  );
+
+  // ---------- toolbar and keys ----------
+
+  function updateImportsButton(): void {
+    importsButton.setAttribute("aria-pressed", String(showImports));
+    importsButton.textContent = showImports ? "Hide imports" : "Show imports";
+  }
+  updateImportsButton();
+  importsButton.addEventListener("click", () => {
+    showImports = !showImports;
+    api.setState({ imports: showImports });
+    updateImportsButton();
+    if (lastShow !== undefined) void receive({ ...lastShow, keepView: false });
+  });
+  doc.querySelector("#zoom-in")?.addEventListener("click", () => {
+    zoomBy(1.25);
+  });
+  doc.querySelector("#zoom-out")?.addEventListener("click", () => {
+    zoomBy(0.8);
+  });
+  doc.querySelector("#fit")?.addEventListener("click", () => {
+    apply(fit(content, viewport()));
+  });
+
+  search.addEventListener("input", () => {
+    matchIndex = -1;
+    runSearch(false);
+  });
+  search.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      runSearch(true);
+    } else if (event.key === "Escape") {
+      search.value = "";
+      runSearch(false);
+      search.blur();
+    }
+  });
+
+  win.addEventListener("keydown", (event) => {
+    if (event.target === search) return; // typing in the search box isn't a shortcut
+    if (event.key === "+" || event.key === "=") zoomBy(1.25);
+    else if (event.key === "-") zoomBy(0.8);
+    else if (event.key === "0") apply(fit(content, viewport()));
+    else if (event.key === "/" || ((event.metaKey || event.ctrlKey) && event.key === "f")) {
+      event.preventDefault();
+      search.focus();
+    }
+  });
+  win.addEventListener("resize", () => {
+    apply(fit(content, viewport()));
+  });
+
+  win.addEventListener("message", (event: MessageEvent<unknown>) => {
+    void receive(event.data);
+  });
+  api.postMessage({ type: "ready" });
+  return { receive };
+}

@@ -17,9 +17,18 @@ export interface MapNode {
   kind: NodeKind;
   label: string; // the name shown in the box
   detail: string; // second line: what it is and where, e.g. "async method · lines 83–109"
-  line: number | null; // where to jump to (step 05); null for imported packages
+  line: number | null; // where it starts (click jumps here); null for imported packages and "module level"
+  endLine: number | null; // where it ends: the cursor is "in" this box between line and endLine
+  info: SymbolInfo | null; // for the hover card; null for imported packages and "module level"
   unresolvedCalls: number;
   children: MapNode[];
+}
+
+/** What the hover card shows about a class or function. */
+export interface SymbolInfo {
+  signature: string; // "call_tool(self, _ctx, params) -> CallToolResult", "class Gateway(Base)"
+  decorators: string[]; // as written, without "@"
+  docstring: string | null;
 }
 
 export interface MapEdge {
@@ -122,9 +131,21 @@ function symbolNode(symbol: PySymbol): MapNode {
     label: symbol.kind === "class" ? symbol.name : `${symbol.name}()`,
     detail: `${KIND_TEXT[symbol.kind]} · ${lines}`,
     line: symbol.line,
+    endLine: symbol.end_line,
+    info: { signature: signatureOf(symbol), decorators: symbol.decorators, docstring: symbol.docstring },
     unresolvedCalls: 0,
     children: [],
   };
+}
+
+/** "call_tool(self, _ctx, params) -> CallToolResult"; "class Gateway(Base)"; "class Upstream" */
+export function signatureOf(symbol: PySymbol): string {
+  if (symbol.kind === "class") {
+    return symbol.bases.length === 0 ? `class ${symbol.name}` : `class ${symbol.name}(${symbol.bases.join(", ")})`;
+  }
+  const asyncPrefix = symbol.kind === "async_function" || symbol.kind === "async_method" ? "async " : "";
+  const returns = symbol.returns === null ? "" : ` -> ${symbol.returns}`;
+  return `${asyncPrefix}${symbol.name}(${symbol.params.join(", ")})${returns}`;
 }
 
 function moduleBox(): MapNode {
@@ -134,13 +155,25 @@ function moduleBox(): MapNode {
     label: "module level",
     detail: "top-level code",
     line: null,
+    endLine: null,
+    info: null,
     unresolvedCalls: 0,
     children: [],
   };
 }
 
 function externalBox(id: string, pkg: string): MapNode {
-  return { id, kind: "external", label: pkg, detail: "imported", line: null, unresolvedCalls: 0, children: [] };
+  return {
+    id,
+    kind: "external",
+    label: pkg,
+    detail: "imported",
+    line: null,
+    endLine: null,
+    info: null,
+    unresolvedCalls: 0,
+    children: [],
+  };
 }
 
 function addCall(edges: Map<string, MapEdge>, source: string, target: string, call: Call): void {
