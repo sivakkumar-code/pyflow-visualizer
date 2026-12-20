@@ -1,0 +1,177 @@
+/* The file-map panel. Every colour comes from VS Code's theme variables, so it matches light, dark and high-contrast
+   themes. Functions blue, classes purple, imported packages orange: the --vscode-charts-* colours exist for this. */
+
+:root {
+  --fn: var(--vscode-charts-blue);
+  --cls: var(--vscode-charts-purple);
+  --ext: var(--vscode-charts-orange);
+  --ink: var(--vscode-editor-foreground);
+  --muted: var(--vscode-descriptionForeground);
+  --surface: var(--vscode-editor-background);
+  --line: var(--vscode-editorWidget-border, var(--vscode-widget-border, var(--vscode-descriptionForeground)));
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+  overflow: hidden;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  min-width: 0;
+}
+
+#title {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status.error {
+  color: var(--vscode-errorForeground);
+  white-space: normal;
+}
+
+.tools {
+  display: flex;
+  gap: 4px;
+}
+
+/* Fallbacks matter: some themes don't define the secondary-button colours, and the buttons then looked like plain
+   text (seen in a user's screenshot). The border keeps them recognisable as buttons in any theme. */
+.tools button {
+  font: inherit;
+  min-width: 28px;
+  padding: 2px 8px;
+  color: var(--vscode-button-secondaryForeground, var(--ink));
+  background: var(--vscode-button-secondaryBackground, var(--vscode-input-background, transparent));
+  border: 1px solid var(--vscode-button-border, var(--line));
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.tools button[aria-pressed="true"] {
+  color: var(--vscode-button-foreground, var(--ink));
+  background: var(--vscode-button-background, var(--vscode-focusBorder));
+}
+
+.tools button:hover {
+  background: var(--vscode-button-secondaryHoverBackground, var(--vscode-toolbar-hoverBackground, transparent));
+}
+
+.tools button:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+
+#map {
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+
+#map.dragging {
+  cursor: grabbing;
+}
+
+/* ---------- boxes ---------- */
+
+.box rect {
+  fill: var(--surface);
+  stroke: var(--fn);
+  stroke-width: 1.5;
+}
+
+.box.kind-class > rect,
+.box.container > rect {
+  fill: color-mix(in srgb, var(--cls) 7%, var(--surface));
+  stroke: var(--cls);
+}
+
+.box.kind-external > rect {
+  stroke: var(--ext);
+  stroke-dasharray: 5 3;
+}
+
+.box.kind-module > rect {
+  stroke: var(--muted);
+}
+
+.box .label {
+  fill: var(--ink);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.box .detail,
+.box .badge,
+.edge-tag {
+  /* set explicitly: SVG text doesn't reliably inherit the page's font everywhere */
+  font-family: var(--vscode-font-family, system-ui, sans-serif);
+}
+
+.box .detail {
+  fill: var(--muted);
+  font-size: 11px;
+}
+
+.box .badge {
+  fill: var(--vscode-editorWarning-foreground, var(--muted));
+  font-size: 11px;
+}
+
+/* ---------- arrows ---------- */
+
+.edge path {
+  fill: none;
+  stroke-width: 1.4;
+}
+
+.edge-local path {
+  stroke: var(--ink);
+}
+
+.edge-import path {
+  stroke: var(--ext);
+  stroke-dasharray: 5 3;
+  opacity: 0.85;
+}
+
+.arrowhead-local path {
+  fill: var(--ink);
+}
+
+.arrowhead-import path {
+  fill: var(--ext);
+}
+
+.edge-tag {
+  fill: var(--muted);
+  font-size: 10px;
+}

@@ -20,6 +20,14 @@ async function open(name: string): Promise<vscode.TextDocument> {
   return document;
 }
 
+/** The labels of every open PyFlow panel tab. */
+function pyflowTabs(): string[] {
+  return vscode.window.tabGroups.all
+    .flatMap((group) => group.tabs)
+    .filter((tab) => tab.input instanceof vscode.TabInputWebview && tab.label.startsWith("PyFlow"))
+    .map((tab) => tab.label);
+}
+
 async function runShow(): Promise<ShowMessage | undefined> {
   return vscode.commands.executeCommand<ShowMessage | undefined>("pyflow.show");
 }
@@ -42,14 +50,26 @@ const checks: [string, () => Promise<void>][] = [
     },
   ],
   [
-    "on a Python file it runs the analyzer and reports what the file contains",
+    "on a Python file it draws the file map in a panel beside the editor",
     async () => {
       const document = await open("sample.py");
       assert.equal(document.languageId, "python");
+      // This text is only returned after the panel reports that it has drawn the picture.
       assert.deepEqual(await runShow(), {
         kind: "info",
-        text: "PyFlow: sample.py has 0 classes, 1 function or method, and 1 call (1 to code in this file). Pictures come next.",
+        text: "PyFlow: showing sample.py: 0 classes, 1 function or method, and 1 call (1 to code in this file).",
       });
+      assert.deepEqual(pyflowTabs(), ["PyFlow: sample.py"]);
+    },
+  ],
+  [
+    "showing another file reuses the same panel",
+    async () => {
+      await open("shapes.py");
+      const message = await runShow();
+      assert.equal(message?.kind, "info");
+      assert.match(message.text, /^PyFlow: showing shapes\.py: 1 class, 3 functions and methods/);
+      assert.deepEqual(pyflowTabs(), ["PyFlow: shapes.py"]);
     },
   ],
   [

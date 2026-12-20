@@ -4,7 +4,7 @@
     "target": "ES2022",
     "module": "preserve",
     "moduleResolution": "bundler",
-    "lib": ["ES2022"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"], // DOM: the panel script (src/webview) runs in a browser page
     "types": ["node", "vscode"],
     "noEmit": true,
     "strict": true,

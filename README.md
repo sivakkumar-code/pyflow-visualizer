@@ -25,12 +25,20 @@ It reads your code; it never runs it.
 
 ## What works today
 
-- **PyFlow: Show** (command palette, or the button in the editor's title bar, while a Python file is open) runs the
-  analyzer on the file with your Python and reports what it found, for example:
-  `PyFlow: server.py has 2 classes, 9 functions and methods, and 37 calls (6 to code in this file).`
+- **PyFlow: Show** (command palette, or the button in the editor's title bar, while a Python file is open) reads
+  the file with your Python and draws its **file map** in a panel beside your code:
+  - every class and function is a box, with what it is and its lines (`async method · lines 83–109`); methods sit
+    inside their class, and functions defined inside a function sit inside it;
+  - an arrow for each call between them, with `×2` when it's called more than once and `await` when it's awaited;
+  - calls PyFlow can't follow without running the code are counted on the box (`4 unresolved calls`), not guessed;
+  - **Show imports** adds the packages the file uses (dashed orange boxes) and which functions call them;
+  - zoom with pinch or ⌘/Ctrl + scroll (or `+`, `−`, and `0` to fit), and move the map by dragging or scrolling;
+  - colours follow your VS Code theme. The same panel is reused for the next file.
+
   Problems are explained in one sentence (file isn't valid Python, no Python found, Python too old, file too big,
   took too long); technical details go to the **PyFlow** output panel.
-- The **file map** from the analyzer's command line (the extension will run it with your Python from step 03):
+
+- The file map from the analyzer's command line:
 
   ```bash
   PYTHONPATH=python python3 -m pyflow_analyzer filemap path/to/file.py
@@ -122,7 +130,9 @@ added and why. `main` is the latest finished step.
 | ✅ 01 | Quality gates for both languages, tests inside a real VS Code, analyzer skeleton, GitHub Actions CI |
 | ✅ 02 | Analyzer file map: imports, symbols and resolved calls as schema-checked JSON; golden-file tests    |
 | ✅ 03 | The bridge: your interpreter, safe process launch, time and size limits, clear messages             |
+| ✅ 04 | The file map panel: boxes and arrows laid out by elkjs, theme colours, zoom and pan, "Show imports" |
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The file map's layout uses [elkjs](https://github.com/kieler/elkjs) (EPL-2.0), bundled into the
+panel's script; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

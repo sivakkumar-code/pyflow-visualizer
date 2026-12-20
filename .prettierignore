@@ -8,3 +8,4 @@ ROADMAP.md
 package-lock.json
 .venv/
 tests/fixtures/expected/
+THIRD_PARTY_NOTICES.md

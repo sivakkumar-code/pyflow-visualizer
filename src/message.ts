@@ -31,10 +31,9 @@ export function editorProblem(editor: EditorInfo | undefined, workspaceTrusted: 
   return null;
 }
 
-export function outcomeMessage(fileName: string, outcome: Outcome): ShowMessage {
+/** What to tell the user when the analysis didn't succeed. (Success is shown as the picture, not as a message.) */
+export function outcomeMessage(fileName: string, outcome: Exclude<Outcome, { kind: "ok" }>): ShowMessage {
   switch (outcome.kind) {
-    case "ok":
-      return { kind: "info", text: `PyFlow: ${fileName} has ${summarize(outcome.fileMap)}. Pictures come next.` };
     case "too-big":
       return {
         kind: "warning",

@@ -75,8 +75,7 @@ describe("summarize", () => {
 
 describe("outcomeMessage", () => {
   const interpreter = { path: "/usr/bin/python3", source: "default" } as const;
-  const cases: [string, Outcome, "info" | "warning" | "error", string][] = [
-    ["ok", { kind: "ok", fileMap: fileMap([], []), python: "3.14.2", durationMs: 12 }, "info", "app.py has 0 classes"],
+  const cases: [string, Exclude<Outcome, { kind: "ok" }>, "warning" | "error", string][] = [
     [
       "too big",
       { kind: "too-big", bytes: 2_621_440, limitBytes: 1_048_576 },

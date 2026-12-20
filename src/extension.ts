@@ -8,7 +8,8 @@ import {
   interpreterFromPythonExtension,
   looksLikePythonExtensionApi,
 } from "./analyzer/interpreter";
-import { editorProblem, outcomeMessage, type ShowMessage } from "./message";
+import { editorProblem, outcomeMessage, type ShowMessage, summarize } from "./message";
+import { FileMapPanel } from "./panel";
 
 const PYTHON_EXTENSION_ID = "ms-python.python";
 const PYTHON_EXTENSION_TIMEOUT_MS = 10_000;
@@ -20,13 +21,12 @@ export function activate(context: vscode.ExtensionContext): void {
 
   // Command palette: "PyFlow: Show" (listed while a Python file is active), or the button in the editor title.
   const show = vscode.commands.registerCommand("pyflow.show", async (): Promise<ShowMessage> => {
-    const message = await showActiveFile(analyzer, analyzerDir, log);
+    const message = await showActiveFile(analyzer, analyzerDir, context.extensionUri, log);
     // Not awaited: the promise only settles when the user closes the notification, and the command
     // shouldn't wait for that. Returning the message lets the extension tests check what was shown.
     switch (message.kind) {
       case "info":
-        void vscode.window.showInformationMessage(message.text);
-        break;
+        break; // success: the picture in the panel is the answer, no pop-up needed
       case "warning":
         void vscode.window.showWarningMessage(message.text);
         break;
@@ -53,6 +53,7 @@ export function deactivate(): void {
 async function showActiveFile(
   analyzer: Analyzer,
   analyzerDir: string,
+  extensionUri: vscode.Uri,
   log: vscode.LogOutputChannel,
 ): Promise<ShowMessage> {
   const editor = vscode.window.activeTextEditor;
@@ -79,14 +80,29 @@ async function showActiveFile(
       }),
   );
 
-  if (outcome.kind === "ok") {
-    log.info(`${fileName}: ${String(outcome.durationMs)} ms with ${interpreter.path} (Python ${outcome.python})`);
-  } else if (outcome.kind === "failed") {
-    log.error(`${fileName}: ${outcome.detail}`);
-  } else {
-    log.warn(`${fileName}: ${outcome.kind}`);
+  if (outcome.kind !== "ok") {
+    if (outcome.kind === "failed") log.error(`${fileName}: ${outcome.detail}`);
+    else log.warn(`${fileName}: ${outcome.kind}`);
+    return outcomeMessage(fileName, outcome);
   }
-  return outcomeMessage(fileName, outcome);
+
+  log.info(
+    `${fileName}: analyzed in ${String(outcome.durationMs)} ms with ${interpreter.path} (Python ${outcome.python})`,
+  );
+  const report = await FileMapPanel.show(extensionUri, log, { type: "show", fileName, fileMap: outcome.fileMap });
+  switch (report.type) {
+    case "rendered":
+      log.info(
+        `${fileName}: drew ${String(report.boxes)} boxes and ${String(report.arrows)} arrows in ${String(report.ms)} ms`,
+      );
+      return { kind: "info", text: `PyFlow: showing ${fileName}: ${summarize(outcome.fileMap)}.` };
+    case "failed":
+      log.error(`${fileName}: the panel couldn't draw it: ${report.message}`);
+      return { kind: "error", text: 'PyFlow couldn\'t draw this file. The details are in the "PyFlow" output panel.' };
+    case "timeout":
+      log.error(`${fileName}: the panel didn't report back within 30 seconds`);
+      return { kind: "error", text: `PyFlow: drawing ${fileName} took too long. Try a smaller file.` };
+  }
 }
 
 async function findInterpreter(

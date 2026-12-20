@@ -26,8 +26,11 @@
   "main": "./dist/extension.js",
   "files": [
     "dist/extension.js",
+    "dist/webview.js",
+    "media/webview.css",
     "python/pyflow_analyzer/*.py",
-    "LICENSE"
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "activationEvents": [],
   "contributes": {
@@ -111,6 +114,7 @@
     "@vscode/test-electron": "^4.0.0",
     "esbuild": "^0.28.2",
     "eslint": "^10.17.0",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.76.0",
@@ -119,5 +123,8 @@
   "allowScripts": {
     "esbuild": false,
     "fsevents": false
+  },
+  "dependencies": {
+    "elkjs": "^0.12.2"
   }
 }
