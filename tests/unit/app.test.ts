@@ -75,6 +75,22 @@ function clickOn(h: Harness, target: Element): void {
   pointer(h.svg, "pointerup", 101, 100);
 }
 
+/**
+ * Wait until the panel has reported `count` drawings. Redraws started by a click run on their own; a fixed wait
+ * for them failed on a busy CI machine (50 ms wasn't enough to lay out the map with imports).
+ */
+async function waitForRenders(h: Harness, count: number): Promise<Extract<ToExtension, { type: "rendered" }>> {
+  const renders = (): Extract<ToExtension, { type: "rendered" }>[] =>
+    h.sent.flatMap((m) => (m.type === "rendered" ? [m] : []));
+  for (let waited = 0; renders().length < count; waited += 10) {
+    if (waited > 3000) throw new Error(`only ${String(renders().length)} drawings, expected ${String(count)}`);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  const last = renders().at(-1);
+  if (last === undefined) throw new Error("no drawing");
+  return last;
+}
+
 const reveals = (h: Harness): number[] => h.sent.flatMap((m) => (m.type === "reveal" ? [m.line] : []));
 
 describe("the panel app", () => {
@@ -314,7 +330,7 @@ describe("the panel app", () => {
       expect(h.svg.querySelectorAll(".kind-external")).toHaveLength(0);
       const button = h.el("#imports");
       button.dispatchEvent(new MouseEvent("click"));
-      await new Promise((resolve) => setTimeout(resolve, 50)); // the redraw runs asynchronously
+      await waitForRenders(h, 2); // the first drawing, then the redraw with imports
       expect(h.state).toEqual({ imports: true, view: "map" });
       expect(button.getAttribute("aria-pressed")).toBe("true");
       expect(button.textContent).toBe("Hide imports");
@@ -452,16 +468,7 @@ describe("the flowchart view", () => {
 
   const renders = (): Extract<ToExtension, { type: "rendered" }>[] =>
     h.sent.flatMap((m) => (m.type === "rendered" ? [m] : []));
-  /** Wait until the panel has reported `count` drawings (some redraws start from a click, not from a message). */
-  async function rendered(count: number): Promise<Extract<ToExtension, { type: "rendered" }>> {
-    for (let waited = 0; renders().length < count; waited += 10) {
-      if (waited > 3000) throw new Error(`only ${String(renders().length)} drawings, expected ${String(count)}`);
-      await new Promise((resolve) => setTimeout(resolve, 10));
-    }
-    const last = renders().at(-1);
-    if (last === undefined) throw new Error("no drawing");
-    return last;
-  }
+  const rendered = (count: number): Promise<Extract<ToExtension, { type: "rendered" }>> => waitForRenders(h, count);
   const ids = (selector: string): (string | null)[] =>
     [...h.svg.querySelectorAll(selector)].map((e) => e.getAttribute("data-id"));
   const picker = (): HTMLSelectElement => h.el("#function") as HTMLSelectElement;
