@@ -192,6 +192,19 @@ const checks: [string, () => Promise<void>][] = [
     },
   ],
   [
+    "switching to another file and straight back ends on the file you're in",
+    async () => {
+      await open("shapes.py");
+      await waitFor(() => debugState()?.file?.endsWith("shapes.py") === true, "the panel on shapes.py");
+      await open("sample.py");
+      await new Promise((resolve) => setTimeout(resolve, 300)); // past the tab-switch delay: sample.py is being read
+      await open("shapes.py"); // back before that reading finishes
+      await new Promise((resolve) => setTimeout(resolve, 2000)); // let anything still running finish
+      await waitFor(() => debugState()?.file?.endsWith("shapes.py") === true, "the panel back on shapes.py");
+      assert.deepEqual(pyflowTabs(), ["PyFlow: shapes.py"]);
+    },
+  ],
+  [
     "Show Flowchart draws the flowchart of the function the cursor is in",
     async () => {
       const editor = await vscode.window.showTextDocument(workspaceFile("shapes.py"));

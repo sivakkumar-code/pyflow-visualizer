@@ -79,6 +79,7 @@ const FOLLOW_DELAY_MS = 250; // switching tabs quickly analyses only the tab you
 class PyFlow {
   private ticket = 0; // increases with each request: an older request finishing late can't overwrite a newer one
   private followTimer: ReturnType<typeof setTimeout> | undefined;
+  private heading: vscode.Uri | undefined; // the file the newest unfinished request will show, if any
 
   constructor(
     readonly analyzer: Analyzer,
@@ -103,11 +104,19 @@ class PyFlow {
     if (editor === undefined || !FileMapPanel.isOpen() || !vscode.workspace.isTrusted) return;
     const document = editor.document;
     if (document.languageId !== "python" || document.uri.scheme !== "file") return;
-    if (FileMapPanel.shownFile()?.toString() === document.uri.toString()) {
+    clearTimeout(this.followTimer); // only the tab you stop on counts
+    // Compare with the file the panel is about to show, not only the one it shows now: switching to another file and
+    // back while that file is still being read must end on this file, not on the other one.
+    const target = this.heading ?? FileMapPanel.shownFile();
+    if (target?.toString() === document.uri.toString()) {
       this.sendCursor(editor);
       return;
     }
-    clearTimeout(this.followTimer);
+    if (FileMapPanel.shownFile()?.toString() === document.uri.toString()) {
+      // back to the shown file while another one is on its way: start a request for this file, so the other is dropped
+      void this.refresh(document, "follow");
+      return;
+    }
     this.followTimer = setTimeout(() => {
       void this.refresh(document, "follow");
     }, FOLLOW_DELAY_MS);
@@ -122,6 +131,20 @@ class PyFlow {
 
   async refresh(document: vscode.TextDocument, reason: Reason, view: PanelView | null = null): Promise<ShowMessage> {
     const ticket = ++this.ticket;
+    this.heading = document.uri;
+    try {
+      return await this.draw(document, reason, view, ticket);
+    } finally {
+      if (ticket === this.ticket) this.heading = undefined;
+    }
+  }
+
+  private async draw(
+    document: vscode.TextDocument,
+    reason: Reason,
+    view: PanelView | null,
+    ticket: number,
+  ): Promise<ShowMessage> {
     const fileName = vscode.workspace.asRelativePath(document.uri);
     const settings = vscode.workspace.getConfiguration("pyflow", document.uri);
     const interpreter = await findInterpreter(settings, document.uri, this.log);
