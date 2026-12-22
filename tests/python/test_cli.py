@@ -4,9 +4,11 @@ import platform
 import subprocess
 import sys
 from pathlib import Path
+from typing import Any
 
 import jsonschema
 import pytest
+from referencing import Registry, Resource
 
 from pyflow_analyzer import __version__
 from pyflow_analyzer.cli import main
@@ -16,6 +18,7 @@ PYTHON_DIR = ROOT / "python"
 FILEMAP_SCHEMA = json.loads((ROOT / "schema" / "filemap-1.schema.json").read_text())
 FLOWCHART_SCHEMA = json.loads((ROOT / "schema" / "flowchart-1.schema.json").read_text())
 ERROR_SCHEMA = json.loads((ROOT / "schema" / "error-1.schema.json").read_text())
+ANALYSIS_SCHEMA = json.loads((ROOT / "schema" / "analysis-1.schema.json").read_text())
 
 
 def run_main(argv: list[str], capsys: pytest.CaptureFixture[str]) -> tuple[int, dict[str, object]]:
@@ -44,6 +47,38 @@ def test_flowchart_prints_a_schema_valid_document(capsys: pytest.CaptureFixture[
     code, document = run_main(["flowchart", str(ROOT / "tests" / "fixtures" / "flow_cases.py")], capsys)
     assert code == 0
     jsonschema.validate(document, FLOWCHART_SCHEMA)
+
+
+def test_analyze_prints_a_schema_valid_document(capsys: pytest.CaptureFixture[str]) -> None:
+    code, document = run_main(["analyze", str(ROOT / "tests" / "fixtures" / "agentshield_gateway_server.py")], capsys)
+    assert code == 0
+    # analysis-1 refers to the other two schemas by file name: resolve them from schema/, never from the network
+    registry: Registry[Any] = Registry().with_resources(
+        (schema["$id"], Resource.from_contents(schema)) for schema in (FILEMAP_SCHEMA, FLOWCHART_SCHEMA)
+    )
+    jsonschema.Draft202012Validator(ANALYSIS_SCHEMA, registry=registry).validate(document)
+
+
+@pytest.mark.parametrize("fixture", ["flow_cases.py", "edge_cases.py"])
+def test_analyze_is_the_filemap_and_the_flowcharts_together(fixture: str, capsys: pytest.CaptureFixture[str]) -> None:
+    path = str(ROOT / "tests" / "fixtures" / fixture)
+    _, together = run_main(["analyze", path], capsys)
+    _, file_map = run_main(["filemap", path], capsys)
+    _, flowcharts = run_main(["flowchart", path], capsys)
+    assert together == {
+        "schema": "pyflow.analysis/1",
+        "analyzer": __version__,
+        "filemap": file_map,
+        "flowcharts": flowcharts,
+    }
+
+
+def test_analyze_of_invalid_python_is_one_json_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    broken = tmp_path / "broken.py"
+    broken.write_text("def broken(:\n")
+    code, document = run_main(["analyze", str(broken)], capsys)
+    assert code == 1
+    jsonschema.validate(document, ERROR_SCHEMA)
 
 
 def test_flowchart_of_invalid_python_is_a_json_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

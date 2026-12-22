@@ -1,7 +1,10 @@
-// The analyzer's JSON, as TypeScript types: schema/filemap-1.schema.json and schema/error-1.schema.json.
-// Output from another process is untrusted input, so parseAnalyzerOutput() checks the shape before anything uses it.
+// The analyzer's JSON, as TypeScript types: schema/analysis-1.schema.json (which holds filemap-1 and flowchart-1) and
+// schema/error-1.schema.json. Output from another process is untrusted input, so parseAnalyzerOutput() checks the
+// shape before anything uses it.
 
+export const ANALYSIS_SCHEMA = "pyflow.analysis/1";
 export const FILEMAP_SCHEMA = "pyflow.filemap/1";
+export const FLOWCHART_SCHEMA = "pyflow.flowchart/1";
 export const ERROR_SCHEMA = "pyflow.error/1";
 
 export type SymbolKind = "class" | "function" | "async_function" | "method" | "async_method";
@@ -54,6 +57,59 @@ export interface FileMap {
   calls: Call[];
 }
 
+export type FlowNodeKind =
+  | "start"
+  | "end"
+  | "action"
+  | "decision"
+  | "loop"
+  | "with"
+  | "try"
+  | "except"
+  | "finally"
+  | "return"
+  | "raise"
+  | "break"
+  | "continue";
+
+export interface FlowNode {
+  id: string; // "start", "end", or "n1", "n2", ...
+  kind: FlowNodeKind;
+  label: string; // the code as written; an action box has one line per statement ("\n" between them)
+  line: number | null; // null for start and end
+  end_line: number | null;
+  awaits: boolean;
+  unreachable: boolean;
+}
+
+export interface FlowEdge {
+  source: string;
+  target: string;
+  label: string; // "" for plain flow; yes/no, each/done, back, raises, no exception, case ..., no case matched
+}
+
+export interface Flowchart {
+  id: string; // the same id as the function's symbol in the file map
+  name: string;
+  line: number;
+  end_line: number;
+  nodes: FlowNode[];
+  edges: FlowEdge[];
+}
+
+export interface FileFlowcharts {
+  schema: typeof FLOWCHART_SCHEMA;
+  analyzer: string;
+  path: string;
+  functions: Flowchart[];
+}
+
+/** Both views of one file, from one read of it. */
+export interface Analysis {
+  fileMap: FileMap;
+  flowcharts: FileFlowcharts;
+}
+
 export interface AnalyzerError {
   kind: "read" | "syntax";
   message: string;
@@ -62,10 +118,25 @@ export interface AnalyzerError {
 }
 
 export type ParsedOutput =
-  { ok: true; fileMap: FileMap } | { ok: false; error: AnalyzerError } | { ok: false; error: null; problem: string }; // not something the analyzer would ever print
+  { ok: true; analysis: Analysis } | { ok: false; error: AnalyzerError } | { ok: false; error: null; problem: string }; // not something the analyzer would ever print
 
 const SYMBOL_KINDS = new Set(["class", "function", "async_function", "method", "async_method"]);
 const CALL_KINDS = new Set(["local", "import", "builtin", "unresolved"]);
+const FLOW_NODE_KINDS = new Set<string>([
+  "start",
+  "end",
+  "action",
+  "decision",
+  "loop",
+  "with",
+  "try",
+  "except",
+  "finally",
+  "return",
+  "raise",
+  "break",
+  "continue",
+] satisfies FlowNodeKind[]);
 
 export function parseAnalyzerOutput(stdout: string): ParsedOutput {
   let value: unknown;
@@ -84,14 +155,28 @@ export function parseAnalyzerOutput(stdout: string): ParsedOutput {
     }
     return { ok: false, error: null, problem: "the analyzer's error has an unexpected shape" };
   }
-  if (value.schema !== FILEMAP_SCHEMA) {
+  if (value.schema !== ANALYSIS_SCHEMA) {
     return { ok: false, error: null, problem: `unknown schema ${JSON.stringify(value.schema)}` };
   }
-  const problem = fileMapProblem(value);
-  if (problem !== null) {
-    return { ok: false, error: null, problem: `the file map has an unexpected shape: ${problem}` };
+  const { filemap, flowcharts } = value;
+  if (!isRecord(filemap) || filemap.schema !== FILEMAP_SCHEMA) {
+    return { ok: false, error: null, problem: "the analysis has no file map" };
   }
-  return { ok: true, fileMap: value as unknown as FileMap };
+  if (!isRecord(flowcharts) || flowcharts.schema !== FLOWCHART_SCHEMA) {
+    return { ok: false, error: null, problem: "the analysis has no flowcharts" };
+  }
+  const mapProblem = fileMapProblem(filemap);
+  if (mapProblem !== null) {
+    return { ok: false, error: null, problem: `the file map has an unexpected shape: ${mapProblem}` };
+  }
+  const flowProblem = flowchartsProblem(flowcharts);
+  if (flowProblem !== null) {
+    return { ok: false, error: null, problem: `the flowcharts have an unexpected shape: ${flowProblem}` };
+  }
+  return {
+    ok: true,
+    analysis: { fileMap: filemap as unknown as FileMap, flowcharts: flowcharts as unknown as FileFlowcharts },
+  };
 }
 
 // ---------- shape checks (only what the extension relies on; the JSON Schema is the full contract) ----------
@@ -146,6 +231,58 @@ function isCall(value: unknown): boolean {
     isStringOrNull(value.target) &&
     isLine(value.line) &&
     typeof value.awaited === "boolean"
+  );
+}
+
+function flowchartsProblem(value: Record<string, unknown>): string | null {
+  if (typeof value.path !== "string") return "path";
+  if (!Array.isArray(value.functions)) return "functions";
+  for (const chart of value.functions) {
+    const problem = flowchartProblem(chart);
+    if (problem !== null) {
+      const id = isRecord(chart) && typeof chart.id === "string" ? chart.id : "?";
+      return `${id}: ${problem}`;
+    }
+  }
+  return null;
+}
+
+function flowchartProblem(chart: unknown): string | null {
+  if (!isRecord(chart)) return "not an object";
+  if (typeof chart.id !== "string" || typeof chart.name !== "string") return "id";
+  if (!isLine(chart.line) || !isLine(chart.end_line)) return "line";
+  if (!Array.isArray(chart.nodes) || !chart.nodes.every(isFlowNode)) return "nodes";
+  if (!Array.isArray(chart.edges) || !chart.edges.every(isFlowEdge)) return "edges";
+  // every arrow must join two boxes of this flowchart: the drawing code relies on it
+  const ids = new Set(chart.nodes.map((node) => (node as FlowNode).id));
+  if (ids.size !== chart.nodes.length) return "duplicate box id";
+  if (!ids.has("start") || !ids.has("end")) return "no start or end";
+  if (!chart.edges.every((edge) => ids.has((edge as FlowEdge).source) && ids.has((edge as FlowEdge).target))) {
+    return "an arrow to a box that doesn't exist";
+  }
+  return null;
+}
+
+function isFlowNode(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.id === "string" &&
+    typeof value.kind === "string" &&
+    FLOW_NODE_KINDS.has(value.kind) &&
+    typeof value.label === "string" &&
+    (value.line === null || isLine(value.line)) &&
+    (value.end_line === null || isLine(value.end_line)) &&
+    typeof value.awaits === "boolean" &&
+    typeof value.unreachable === "boolean"
+  );
+}
+
+function isFlowEdge(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.source === "string" &&
+    typeof value.target === "string" &&
+    typeof value.label === "string"
   );
 }
 

@@ -1,5 +1,6 @@
-/* The file-map panel. Every colour comes from VS Code's theme variables, so it matches light, dark and high-contrast
-   themes. Functions blue, classes purple, imported packages orange: the --vscode-charts-* colours exist for this. */
+/* The PyFlow panel. Every colour comes from VS Code's theme variables, so it matches light, dark and high-contrast
+   themes. File map: functions blue, classes purple, imported packages orange. Flowchart: see "step 07" below. The
+   --vscode-charts-* colours exist for this. */
 
 :root {
   --fn: var(--vscode-charts-blue);
@@ -9,6 +10,10 @@
   --muted: var(--vscode-descriptionForeground);
   --surface: var(--vscode-editor-background);
   --line: var(--vscode-editorWidget-border, var(--vscode-widget-border, var(--vscode-descriptionForeground)));
+  --decide: var(--vscode-charts-yellow);
+  --guard: var(--vscode-charts-orange); /* try / except / finally */
+  --ok: var(--vscode-charts-green);
+  --stop: var(--vscode-charts-red);
 }
 
 html,
@@ -30,8 +35,9 @@ body {
 
 header {
   display: flex;
+  flex-wrap: wrap; /* a narrow panel puts the tools on a second row instead of squeezing them */
   align-items: center;
-  gap: 12px;
+  gap: 6px 12px;
   padding: 6px 12px;
   border-bottom: 1px solid var(--line);
   min-width: 0;
@@ -56,14 +62,16 @@ header {
   white-space: normal;
 }
 
-.tools {
+.tools,
+.views {
   display: flex;
   gap: 4px;
 }
 
 /* Fallbacks matter: some themes don't define the secondary-button colours, and the buttons then looked like plain
    text (seen in a user's screenshot). The border keeps them recognisable as buttons in any theme. */
-.tools button {
+.tools button,
+.views button {
   font: inherit;
   min-width: 28px;
   padding: 2px 8px;
@@ -74,16 +82,21 @@ header {
   cursor: pointer;
 }
 
-.tools button[aria-pressed="true"] {
-  color: var(--vscode-button-foreground, var(--ink));
+.tools button[aria-pressed="true"],
+.views button[aria-pressed="true"] {
+  /* white on the focus blue if a theme lacks the button colours: the page's ink was unreadable on it in a light
+     theme (seen in a real-browser render) */
+  color: var(--vscode-button-foreground, #ffffff);
   background: var(--vscode-button-background, var(--vscode-focusBorder));
 }
 
-.tools button:hover {
+.tools button:hover,
+.views button:hover {
   background: var(--vscode-button-secondaryHoverBackground, var(--vscode-toolbar-hoverBackground, transparent));
 }
 
-.tools button:focus-visible {
+.tools button:focus-visible,
+.views button:focus-visible {
   outline: 1px solid var(--vscode-focusBorder);
   outline-offset: 1px;
 }
@@ -180,45 +193,58 @@ header {
 
 /* anything clickable shows a pointer; dragging the background still shows the grab hand */
 .box[data-line],
-.edge {
+.edge,
+.step[data-line],
+.step-start {
   cursor: pointer;
 }
 
 /* hover: the box's callers and callees stay bright, everything else fades, but stays readable (0.22 was too faint:
    seen in the user's screenshot, 2026-12-20) */
 #map.focusing .box:not(.lit),
-#map.focusing .edge:not(.lit) {
+#map.focusing .edge:not(.lit),
+#map.focusing .step:not(.lit),
+#map.focusing .flow-arrow:not(.lit) {
   opacity: 0.4;
 }
 
-#map.focusing .edge.lit path {
+#map.focusing .edge.lit path,
+#map.focusing .flow-arrow.lit .line {
   stroke-width: 2.2;
 }
 
 .box,
-.edge {
+.edge,
+.step,
+.flow-arrow {
   transition: opacity 120ms ease;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .box,
-  .edge {
+  .edge,
+  .step,
+  .flow-arrow {
     transition: none;
   }
 }
 
 /* search */
-.box.match > rect {
+.box.match > rect,
+.step.match > .shape {
   stroke: var(--vscode-editor-findMatchHighlightBorder, var(--vscode-editorWarning-foreground, var(--ext)));
   stroke-width: 2.5;
 }
 
-.box.active-match > rect {
+.box.active-match > rect,
+.step.active-match > .shape {
   fill: color-mix(in srgb, var(--vscode-editor-findMatchBackground, var(--ext)) 35%, var(--surface));
 }
 
-/* the function the cursor is in: after the search rules on purpose, so where you are wins over a search match */
-.box.current > rect {
+/* where the cursor is (the function in the map, the statement in a flowchart): after the search rules on purpose,
+   so where you are wins over a search match */
+.box.current > rect,
+.step.current > .shape {
   stroke: var(--vscode-focusBorder, var(--fn));
   stroke-width: 3;
 }
@@ -232,6 +258,22 @@ header {
   background: var(--vscode-input-background, transparent);
   border: 1px solid var(--vscode-input-border, var(--line));
   border-radius: 2px;
+}
+
+#function {
+  font: inherit;
+  max-width: 22em;
+  padding: 1px 4px;
+  color: var(--vscode-dropdown-foreground, var(--ink));
+  background: var(--vscode-dropdown-background, var(--surface));
+  border: 1px solid var(--vscode-dropdown-border, var(--line));
+  border-radius: 2px;
+}
+
+/* the select's own display would beat the hidden attribute (the same trap as the card, below) */
+#function[hidden],
+.tools button[hidden] {
+  display: none;
 }
 
 #search:focus {
@@ -279,6 +321,7 @@ header {
 .card-code {
   font-family: var(--vscode-editor-font-family, monospace);
   font-size: 0.92em;
+  white-space: pre-wrap; /* an action box's statements, one per line */
   overflow-wrap: anywhere;
 }
 
@@ -287,4 +330,122 @@ header {
   overflow-wrap: anywhere;
   max-height: 12em;
   overflow: hidden;
+}
+
+/* ---------- step 07: the flowchart ----------
+   Shape says what a box does (flowRender.ts); colour repeats it, so a glance finds the decisions, the error
+   handling and the ways out:
+     plain steps, with    blue / purple rectangles
+     if, match, loops     yellow hexagons
+     try, except, finally orange rectangles (the error handling)
+     return               green pill;  raise: red pill
+     start, end           grey pills;  break, continue: grey dashed pills */
+
+.step .shape {
+  fill: var(--surface);
+  stroke: var(--fn);
+  stroke-width: 1.5;
+}
+
+.step .code {
+  fill: var(--ink);
+  font-family: var(--vscode-editor-font-family, monospace);
+  font-size: 12px;
+}
+
+.step-decision .shape,
+.step-loop .shape {
+  fill: color-mix(in srgb, var(--decide) 10%, var(--surface));
+  stroke: var(--decide);
+}
+
+.step-with .shape {
+  stroke: var(--cls);
+}
+
+.step-try .shape,
+.step-except .shape,
+.step-finally .shape {
+  fill: color-mix(in srgb, var(--guard) 9%, var(--surface));
+  stroke: var(--guard);
+}
+
+.step-return .shape {
+  fill: color-mix(in srgb, var(--ok) 12%, var(--surface));
+  stroke: var(--ok);
+}
+
+.step-raise .shape {
+  fill: color-mix(in srgb, var(--stop) 12%, var(--surface));
+  stroke: var(--stop);
+}
+
+.step-start .shape,
+.step-end .shape {
+  fill: color-mix(in srgb, var(--ink) 7%, var(--surface));
+  stroke: var(--muted);
+}
+
+.step-break .shape,
+.step-continue .shape {
+  stroke: var(--muted);
+  stroke-dasharray: 4 3;
+}
+
+/* code after a return (or a raise) never runs: faded and dashed, still readable; so are the arrows out of it */
+.step.unreachable,
+.flow-arrow.unreachable {
+  opacity: 0.5;
+}
+
+.flow-arrow.unreachable .line {
+  stroke-dasharray: 3 3;
+}
+
+.step.unreachable .shape {
+  stroke-dasharray: 3 3;
+}
+
+.await-tag {
+  fill: var(--fn);
+  font-family: var(--vscode-font-family, system-ui, sans-serif);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.flow-arrow .line {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+  opacity: 0.8;
+}
+
+/* an invisible wide line under each arrow: easy to point at */
+.flow-arrow .hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 10;
+}
+
+.arrowhead-flow path {
+  fill: var(--ink);
+}
+
+.flow-arrow .label-bg {
+  fill: var(--surface);
+}
+
+.arrow-label {
+  fill: var(--muted);
+  font-family: var(--vscode-font-family, system-ui, sans-serif);
+  font-size: 11px;
+}
+
+.arrow-yes .arrow-label {
+  fill: var(--ok);
+}
+
+.arrow-no .arrow-label,
+.arrow-raises .arrow-label {
+  fill: var(--stop);
 }

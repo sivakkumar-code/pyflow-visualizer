@@ -41,6 +41,11 @@
         "category": "PyFlow"
       },
       {
+        "command": "pyflow.showFlowchart",
+        "title": "Show Flowchart",
+        "category": "PyFlow"
+      },
+      {
         "command": "pyflow.revealInEditor",
         "title": "Reveal Line in Editor",
         "category": "PyFlow"
@@ -58,6 +63,10 @@
           "when": "editorLangId == python"
         },
         {
+          "command": "pyflow.showFlowchart",
+          "when": "editorLangId == python"
+        },
+        {
           "command": "pyflow.revealInEditor",
           "when": "false"
         },
@@ -71,6 +80,13 @@
           "command": "pyflow.show",
           "when": "editorLangId == python",
           "group": "navigation"
+        }
+      ],
+      "editor/context": [
+        {
+          "command": "pyflow.showFlowchart",
+          "when": "editorLangId == python",
+          "group": "navigation@90"
         }
       ]
     },

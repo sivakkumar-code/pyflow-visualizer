@@ -10,14 +10,16 @@ import json
 import platform
 import sys
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Protocol
 
 from pyflow_analyzer import __version__
-from pyflow_analyzer.filemap import analyze_source
-from pyflow_analyzer.flowchart import analyze_flowcharts
+from pyflow_analyzer.filemap import FileMap, analyze_source
+from pyflow_analyzer.flowchart import FileFlowcharts, analyze_flowcharts
 
 ERROR_SCHEMA = "pyflow.error/1"
+ANALYSIS_SCHEMA = "pyflow.analysis/1"
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -37,6 +39,12 @@ def build_parser() -> argparse.ArgumentParser:
     # python -m pyflow_analyzer flowchart src/agentshield/gateway/server.py
     flowchart = commands.add_parser("flowchart", help="the control flow of every function in one file, as JSON")
     flowchart.add_argument("path", type=Path, help="the Python file to read")
+
+    # python -m pyflow_analyzer analyze src/agentshield/gateway/server.py
+    analyze = commands.add_parser(
+        "analyze", help="the file map and the flowcharts together, from one read of the file (what the extension uses)"
+    )
+    analyze.add_argument("path", type=Path, help="the Python file to read")
     return parser
 
 
@@ -52,12 +60,34 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _analyze(args.path, analyze_source)
     if args.command == "flowchart":
         return _analyze(args.path, analyze_flowcharts)
+    if args.command == "analyze":
+        return _analyze(args.path, analyze_both)
     parser.print_usage()
     return 2
 
 
 class _Result(Protocol):
     def to_json(self) -> dict[str, Any]: ...
+
+
+@dataclass(frozen=True)
+class Analysis:
+    """Both views of one file, from the same bytes: they can't disagree because the file changed in between."""
+
+    file_map: FileMap
+    flowcharts: FileFlowcharts
+
+    def to_json(self) -> dict[str, Any]:
+        return {
+            "schema": ANALYSIS_SCHEMA,
+            "analyzer": __version__,
+            "filemap": self.file_map.to_json(),
+            "flowcharts": self.flowcharts.to_json(),
+        }
+
+
+def analyze_both(source: bytes, path: str) -> Analysis:
+    return Analysis(file_map=analyze_source(source, path), flowcharts=analyze_flowcharts(source, path))
 
 
 def _analyze(path: Path, analyze: Callable[[bytes, str], _Result]) -> int:

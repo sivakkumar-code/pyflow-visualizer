@@ -10,6 +10,7 @@ import {
 } from "./analyzer/interpreter";
 import { editorProblem, outcomeMessage, type ShowMessage, summarize } from "./message";
 import { FileMapPanel, revealLine } from "./panel";
+import type { PanelView } from "./webview/messages";
 
 const PYTHON_EXTENSION_ID = "ms-python.python";
 const PYTHON_EXTENSION_TIMEOUT_MS = 10_000;
@@ -26,14 +27,10 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     log,
     // Command palette: "PyFlow: Show" (listed while a Python file is active), or the button in the editor title.
-    vscode.commands.registerCommand("pyflow.show", async (): Promise<ShowMessage> => {
-      const message = await pyflow.showActiveEditor();
-      // Not awaited: the promise only settles when the user closes the notification, and the command
-      // shouldn't wait for that. Returning the message lets the extension tests check what was shown.
-      if (message.kind === "warning") void vscode.window.showWarningMessage(message.text);
-      if (message.kind === "error") void vscode.window.showErrorMessage(message.text);
-      return message; // success: the picture in the panel is the answer, no pop-up
-    }),
+    // "PyFlow: Show" keeps the picture last chosen in the panel; "PyFlow: Show Flowchart" (also in the editor's
+    // right-click menu) shows the flowchart of the function the cursor is in.
+    vscode.commands.registerCommand("pyflow.show", () => notify(pyflow.showActiveEditor(null))),
+    vscode.commands.registerCommand("pyflow.showFlowchart", () => notify(pyflow.showActiveEditor("flow"))),
     // Hidden from the command palette (package.json): what clicking in the panel does, and test/diagnostic access.
     vscode.commands.registerCommand("pyflow.revealInEditor", async (uri: vscode.Uri, line: number) => {
       const editor = await revealLine(uri, line);
@@ -60,6 +57,16 @@ export function activate(context: vscode.ExtensionContext): void {
   );
 }
 
+/** Pop up a problem; success needs no pop-up, the picture in the panel is the answer. */
+async function notify(result: Promise<ShowMessage>): Promise<ShowMessage> {
+  const message = await result;
+  // Not awaited: the promise only settles when the user closes the notification, and the command
+  // shouldn't wait for that. Returning the message lets the extension tests check what was shown.
+  if (message.kind === "warning") void vscode.window.showWarningMessage(message.text);
+  if (message.kind === "error") void vscode.window.showErrorMessage(message.text);
+  return message;
+}
+
 export function deactivate(): void {
   // Nothing to clean up by hand: everything is disposed through context.subscriptions.
 }
@@ -80,7 +87,7 @@ class PyFlow {
     private readonly log: vscode.LogOutputChannel,
   ) {}
 
-  async showActiveEditor(): Promise<ShowMessage> {
+  async showActiveEditor(view: PanelView | null): Promise<ShowMessage> {
     const document = vscode.window.activeTextEditor?.document;
     const fileName = document ? vscode.workspace.asRelativePath(document.uri) : "";
     const problem = editorProblem(
@@ -89,7 +96,7 @@ class PyFlow {
     );
     if (problem !== null) return problem;
     if (document === undefined) return { kind: "warning", text: "PyFlow: open a Python file first." }; // for the type checker
-    return this.refresh(document, "command");
+    return this.refresh(document, "command", view);
   }
 
   followEditor(editor: vscode.TextEditor | undefined): void {
@@ -113,7 +120,7 @@ class PyFlow {
     FileMapPanel.sendCursor(inShownFile ? editor.selection.active.line + 1 : null);
   }
 
-  async refresh(document: vscode.TextDocument, reason: Reason): Promise<ShowMessage> {
+  async refresh(document: vscode.TextDocument, reason: Reason, view: PanelView | null = null): Promise<ShowMessage> {
     const ticket = ++this.ticket;
     const fileName = vscode.workspace.asRelativePath(document.uri);
     const settings = vscode.workspace.getConfiguration("pyflow", document.uri);
@@ -146,20 +153,24 @@ class PyFlow {
     this.log.info(
       `${fileName}: analyzed in ${String(outcome.durationMs)} ms with ${interpreter.path} (Python ${outcome.python}) (${reason})`,
     );
-    const report = await FileMapPanel.showMap(this.extensionUri, this.log, {
+    const editor = vscode.window.activeTextEditor;
+    const report = await FileMapPanel.show(this.extensionUri, this.log, {
       uri: document.uri,
       name: fileName,
-      fileMap: outcome.fileMap,
+      analysis: outcome.analysis,
       keepView: reason === "save",
+      // where the cursor is, so the flowchart starts at the function you're in
+      cursor: editor?.document.uri.toString() === document.uri.toString() ? editor.selection.active.line + 1 : null,
+      view,
     });
     if (ticket !== this.ticket) return outdated;
     this.sendCursor(vscode.window.activeTextEditor);
     switch (report.type) {
       case "rendered":
         this.log.info(
-          `${fileName}: drew ${String(report.boxes)} boxes and ${String(report.arrows)} arrows in ${String(report.ms)} ms`,
+          `${fileName}: drew ${report.view === "flow" ? `the flowchart of ${report.flowchart ?? "(none)"}` : "the file map"}: ${String(report.boxes)} boxes and ${String(report.arrows)} arrows in ${String(report.ms)} ms`,
         );
-        return { kind: "info", text: `PyFlow: showing ${fileName}: ${summarize(outcome.fileMap)}.` };
+        return { kind: "info", text: `PyFlow: showing ${fileName}: ${summarize(outcome.analysis.fileMap)}.` };
       case "failed":
         this.log.error(`${fileName}: the panel couldn't draw it: ${report.message}`);
         return {

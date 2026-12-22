@@ -32,7 +32,7 @@ function drawBox(doc: Document, box: SceneBox): SVGGElement {
   // A description for screen readers. (Not an SVG <title>: that tooltip would pop up over the panel's hover card.)
   group.setAttribute("aria-label", [box.label, box.detail, box.badge].filter((part) => part !== null).join(", "));
 
-  group.append(element(doc, "rect", { width: fmt(box.width), height: fmt(box.height), rx: "6" }));
+  group.append(element(doc, "rect", { class: "shape", width: fmt(box.width), height: fmt(box.height), rx: "6" }));
   group.append(text(doc, box.label, { class: "label", x: "14", y: "22" }));
   group.append(text(doc, box.detail, { class: "detail", x: "14", y: "40" }));
   if (box.badge !== null) group.append(text(doc, box.badge, { class: "badge", x: "14", y: "56" }));
@@ -79,13 +79,13 @@ function arrowMarkers(doc: Document): SVGDefsElement {
   return defs;
 }
 
-function text(doc: Document, content: string, attributes: Record<string, string>): SVGTextElement {
+export function text(doc: Document, content: string, attributes: Record<string, string>): SVGTextElement {
   const node = element(doc, "text", attributes);
   node.textContent = content;
   return node;
 }
 
-function element<K extends keyof SVGElementTagNameMap>(
+export function element<K extends keyof SVGElementTagNameMap>(
   doc: Document,
   tag: K,
   attributes: Record<string, string>,
@@ -95,6 +95,6 @@ function element<K extends keyof SVGElementTagNameMap>(
   return node;
 }
 
-function fmt(n: number): string {
+export function fmt(n: number): string {
   return String(Math.round(n * 10) / 10);
 }

@@ -13,7 +13,7 @@ import {
   searchMatches,
   withDescendants,
 } from "../../src/webview/interaction";
-import { golden } from "./graph.test";
+import { golden } from "./golden";
 
 const gateway = indexGraph(fileMapToGraph(golden("agentshield_gateway_server"), { imports: false }));
 const customers = indexGraph(fileMapToGraph(golden("agentshield_customers"), { imports: false }));

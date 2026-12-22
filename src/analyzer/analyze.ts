@@ -2,7 +2,7 @@
 import { stat } from "node:fs/promises";
 
 import type { Interpreter } from "./interpreter";
-import { type AnalyzerError, type FileMap, parseAnalyzerOutput } from "./protocol";
+import { type Analysis, type AnalyzerError, parseAnalyzerOutput } from "./protocol";
 import { analyzerArgs, type RunResult, runPython, VERSION_CHECK_ARGS } from "./runner";
 
 export const MIN_PYTHON = [3, 10] as const;
@@ -18,7 +18,7 @@ export interface AnalyzeRequest {
 }
 
 export type Outcome =
-  | { kind: "ok"; fileMap: FileMap; python: string; durationMs: number }
+  | { kind: "ok"; analysis: Analysis; python: string; durationMs: number }
   | { kind: "too-big"; bytes: number; limitBytes: number }
   | { kind: "no-python"; interpreter: Interpreter }
   | { kind: "python-too-old"; interpreter: Interpreter; version: string }
@@ -58,7 +58,7 @@ export class Analyzer {
     const run = await runPython({
       python: request.interpreter.path,
       analyzerDir: request.analyzerDir,
-      args: analyzerArgs("filemap", request.file),
+      args: analyzerArgs("analyze", request.file), // the file map and the flowcharts, from one read of the file
       timeoutMs: request.timeoutMs,
       maxOutputBytes: MAX_OUTPUT_BYTES,
     });
@@ -66,7 +66,7 @@ export class Analyzer {
 
     const parsed = parseAnalyzerOutput(run.stdout);
     if (parsed.ok) {
-      return { kind: "ok", fileMap: parsed.fileMap, python: probe.python, durationMs: Date.now() - started };
+      return { kind: "ok", analysis: parsed.analysis, python: probe.python, durationMs: Date.now() - started };
     }
     if (parsed.error === null) {
       return {

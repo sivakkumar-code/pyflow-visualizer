@@ -50,6 +50,34 @@ It reads your code; it never runs it.
   Problems are explained in one sentence (file isn't valid Python, no Python found, Python too old, file too big,
   took too long); technical details go to the **PyFlow** output panel.
 
+- **Flowchart**: the panel's second picture, one function step by step, top to bottom. Open it with the
+  **Flowchart** button in the panel, **PyFlow: Show Flowchart** (command palette, or right-click in a Python file),
+  or by double-clicking a function in the file map.
+
+  | Shape                 | Is                                                        |
+  | --------------------- | --------------------------------------------------------- |
+  | grey pill             | start (the function) and end                              |
+  | rectangle             | statements that just run; `with` in purple                |
+  | yellow hexagon        | a decision (`if`, `match`) or a loop (`↻ for`, `↻ while`) |
+  | orange rectangle      | `try`, `except`, `finally`: the error handling            |
+  | green pill / red pill | `return` / `raise`                                        |
+  | dashed pill           | `break`, `continue`                                       |
+  | faded, dashed         | code that never runs (after a `return`, say)              |
+
+  Arrows are labelled (`yes` / `no`, `each` / `done`, `back`, `raises`, `case …`), and a box that waits on something
+  is tagged `await`.
+
+  | Do this                         | And                                                                         |
+  | ------------------------------- | --------------------------------------------------------------------------- |
+  | move the cursor into a function | its flowchart is shown, and the box for your line is outlined               |
+  | pick a function in the dropdown | its flowchart is shown, until you move the cursor into a different function |
+  | click a box                     | the editor opens its line; the start box opens the `def` line               |
+  | point at a box or arrow         | a card shows the code (or what the arrow means); its arrows stay bright     |
+  | type in **Find**                | boxes containing that code are outlined                                     |
+
+  Zoom, pan, live refresh on save and the theme colours work as in the file map. The panel remembers which picture
+  you chose.
+
 - The file map from the analyzer's command line:
 
   ```bash
@@ -69,7 +97,7 @@ It reads your code; it never runs it.
   A file that isn't valid Python gives a JSON error with the line and column ([schema](schema/error-1.schema.json)).
   The output is the same on every supported Python (tested on 3.10, 3.12 and 3.14).
 
-- The **flowcharts** of every function in a file, from the analyzer's command line (the panel will draw them next):
+- The **flowcharts** of every function in a file, from the analyzer's command line:
 
   ```bash
   PYTHONPATH=python python3 -m pyflow_analyzer flowchart path/to/file.py
@@ -89,6 +117,13 @@ It reads your code; it never runs it.
 
   Labels are your code exactly as written. Boxes that contain `await` are marked, and code that can never run
   (after a `return`, say) is marked unreachable.
+
+- Both at once, which is what the extension runs on each save, so the two pictures always come from the same version
+  of the file ([schema](schema/analysis-1.schema.json)):
+
+  ```bash
+  PYTHONPATH=python python3 -m pyflow_analyzer analyze path/to/file.py
+  ```
 
 ## Which Python it uses
 
@@ -166,8 +201,9 @@ added and why. `main` is the latest finished step.
 | ✅ 04 | The file map panel: boxes and arrows laid out by elkjs, theme colours, zoom and pan, "Show imports"           |
 | ✅ 05 | Interactive map: click to open code, hover cards and highlights, follow cursor and file, live refresh, search |
 | ✅ 06 | Analyzer flowcharts: every function's control flow as boxes and labelled arrows, schema-checked               |
+| ✅ 07 | The flowchart view: follows the cursor's function, shapes and colours by kind, click a step to open its line  |
 
 ## License
 
-[MIT](LICENSE). The file map's layout uses [elkjs](https://github.com/kieler/elkjs) (EPL-2.0), bundled into the
+[MIT](LICENSE). Both pictures are laid out by [elkjs](https://github.com/kieler/elkjs) (EPL-2.0), bundled into the
 panel's script; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

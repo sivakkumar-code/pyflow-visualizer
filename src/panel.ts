@@ -1,8 +1,9 @@
-// The file-map panel, from the extension's side: one panel, beside the editor, reused for every file.
+// The PyFlow panel, from the extension's side: one panel, beside the editor, reused for every file. It shows the
+// file map or a function's flowchart; the panel's own buttons switch between them.
 import * as vscode from "vscode";
 
-import type { FileMap } from "./analyzer/protocol";
-import { isToExtension, type ToExtension, type ToPanel } from "./webview/messages";
+import type { Analysis } from "./analyzer/protocol";
+import { isToExtension, type PanelView, type ToExtension, type ToPanel } from "./webview/messages";
 import { PANEL_BODY } from "./webview/page";
 
 const VIEW_TYPE = "pyflow.fileMap";
@@ -17,6 +18,8 @@ export interface PanelDebugState {
   lastReport: RenderReport | null;
   cursorLine: number | null; // the last cursor line sent to the panel
   error: string | null; // the problem shown in the panel, if any
+  view: PanelView | null; // the picture drawn last (also after the panel's own buttons or the cursor redrew it)
+  flowchart: string | null; // the function whose flowchart was drawn last, in the flowchart view
 }
 
 export class FileMapPanel {
@@ -26,7 +29,15 @@ export class FileMapPanel {
   private lastMessage: ToPanel | undefined; // re-sent when the panel's page reloads (hidden, then shown again)
   private cursorLine: number | null = null;
   private waiting: ((report: RenderReport) => void) | undefined;
-  private readonly debug: PanelDebugState = { file: null, renders: 0, lastReport: null, cursorLine: null, error: null };
+  private readonly debug: PanelDebugState = {
+    file: null,
+    renders: 0,
+    lastReport: null,
+    cursorLine: null,
+    error: null,
+    view: null,
+    flowchart: null,
+  };
 
   private constructor(
     private readonly panel: vscode.WebviewPanel,
@@ -54,17 +65,34 @@ export class FileMapPanel {
     return FileMapPanel.current ? { ...FileMapPanel.current.debug } : null;
   }
 
-  /** Draw a file map (opening the panel beside the editor if needed); resolves when it has been drawn. */
-  static showMap(
+  /** Draw a file (opening the panel beside the editor if needed); resolves when it has been drawn. */
+  static show(
     extensionUri: vscode.Uri,
     log: vscode.LogOutputChannel,
-    file: { uri: vscode.Uri; name: string; fileMap: FileMap; keepView: boolean },
+    file: {
+      uri: vscode.Uri;
+      name: string;
+      analysis: Analysis;
+      keepView: boolean;
+      cursor: number | null;
+      view: PanelView | null;
+    },
   ): Promise<RenderReport> {
     const panel = FileMapPanel.open(extensionUri, log);
     panel.uri = file.uri;
     panel.debug.file = file.uri.fsPath;
     panel.debug.error = null;
-    return panel.post({ type: "show", fileName: file.name, fileMap: file.fileMap, keepView: file.keepView });
+    panel.cursorLine = file.cursor; // the panel gets it with the drawing: no separate cursor message needed
+    panel.debug.cursorLine = file.cursor;
+    return panel.post({
+      type: "show",
+      fileName: file.name,
+      fileMap: file.analysis.fileMap,
+      flowcharts: file.analysis.flowcharts,
+      keepView: file.keepView,
+      cursor: file.cursor,
+      view: file.view,
+    });
   }
 
   /** Show a problem in the open panel instead of a picture (or above the last picture, with keepDrawing). */
@@ -136,10 +164,19 @@ export class FileMapPanel {
     }
     switch (message.type) {
       case "ready":
-        if (this.lastMessage !== undefined) void this.panel.webview.postMessage(this.lastMessage);
+        if (this.lastMessage !== undefined) {
+          // view: null, so a reload keeps the picture the user chose since (the page remembers it), rather than
+          // the one the command that drew this file asked for
+          const again = this.lastMessage.type === "show" ? { ...this.lastMessage, view: null } : this.lastMessage;
+          void this.panel.webview.postMessage(again);
+        }
         if (this.cursorLine !== null) void this.panel.webview.postMessage({ type: "cursor", line: this.cursorLine });
         break;
       case "rendered":
+        this.debug.view = message.view;
+        this.debug.flowchart = message.flowchart;
+        this.waiting?.(message);
+        break;
       case "failed":
         this.waiting?.(message);
         break;

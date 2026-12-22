@@ -3,13 +3,31 @@
 // typing. A fake VS Code API records what the panel sends back.
 import { beforeEach, describe, expect, it } from "vitest";
 
-import type { FileMap } from "../../src/analyzer/protocol";
+import type { FileFlowcharts, FileMap } from "../../src/analyzer/protocol";
 import { createPanelApp, type PanelApp, type PanelState } from "../../src/webview/app";
-import type { ToExtension } from "../../src/webview/messages";
+import type { PanelView, ToExtension, ToPanel } from "../../src/webview/messages";
 import { PANEL_BODY } from "../../src/webview/page";
-import { golden } from "./graph.test";
+import { goldenAnalysis } from "./golden";
 
-const GATEWAY = golden("agentshield_gateway_server");
+const { fileMap: GATEWAY, flowcharts: GATEWAY_FLOWS } = goldenAnalysis("agentshield_gateway_server");
+
+/** A "show" message, as the extension sends it. */
+function showMessage(
+  fileName: string,
+  fileMap: FileMap,
+  keepView: boolean,
+  more: { flowcharts?: FileFlowcharts; cursor?: number | null; view?: PanelView | null } = {},
+): ToPanel {
+  return {
+    type: "show",
+    fileName,
+    fileMap,
+    flowcharts: more.flowcharts ?? GATEWAY_FLOWS,
+    keepView,
+    cursor: more.cursor ?? null,
+    view: more.view ?? null,
+  };
+}
 
 interface Harness {
   app: PanelApp;
@@ -19,9 +37,9 @@ interface Harness {
   el: (selector: string) => Element;
 }
 
-function start(savedState?: PanelState): Harness {
+function start(savedState?: Partial<PanelState>): Harness {
   document.body.innerHTML = PANEL_BODY;
-  const harness: Partial<Harness> & { sent: ToExtension[] } = { sent: [], state: savedState };
+  const harness: Partial<Harness> & { sent: ToExtension[] } = { sent: [] };
   const api = {
     postMessage: (message: ToExtension) => harness.sent.push(message),
     getState: () => savedState,
@@ -42,7 +60,7 @@ function start(savedState?: PanelState): Harness {
 }
 
 async function showGateway(h: Harness, keepView = false): Promise<void> {
-  await h.app.receive({ type: "show", fileName: "server.py", fileMap: GATEWAY, keepView });
+  await h.app.receive(showMessage("server.py", GATEWAY, keepView));
 }
 
 const box = (h: Harness, id: string): Element => h.el(`[data-id="${id}"]`);
@@ -70,7 +88,7 @@ describe("the panel app", () => {
     await showGateway(h);
     const rendered = h.sent.find((m) => m.type === "rendered");
     // 11 symbols; no "module level" box: with imports hidden, top-level code calls nothing in the map
-    expect(rendered).toMatchObject({ type: "rendered", boxes: 11, arrows: 5 });
+    expect(rendered).toMatchObject({ type: "rendered", view: "map", flowchart: null, boxes: 11, arrows: 5 });
     expect(h.el("#title").textContent).toBe("server.py");
     expect(h.el("#status").textContent).toBe(
       "2 classes, 9 functions and methods, and 37 calls (6 to code in this file)",
@@ -133,7 +151,7 @@ describe("the panel app", () => {
         "_log_call()",
         "function · lines 129–133",
         "_log_call(correlation_id, tool, outcome, started) -> None",
-        "1 unresolved call · click to open",
+        "1 unresolved call · click to open · double-click for its flowchart",
       ]);
       expect(h.svg.classList.contains("focusing")).toBe(true);
       const lit = [...h.svg.querySelectorAll(".lit")].map((e) => e.getAttribute("data-id")).sort();
@@ -157,7 +175,7 @@ describe("the panel app", () => {
           s.id === "_health" ? { ...s, docstring: "<img src=x onerror=alert(1)>" } : s,
         ),
       };
-      await h.app.receive({ type: "show", fileName: "server.py", fileMap: hostile, keepView: false });
+      await h.app.receive(showMessage("server.py", hostile, false));
       const target = box(h, "_health").querySelector("rect");
       if (target === null) throw new Error("no rect");
       pointer(target, "pointermove", 10, 10);
@@ -190,10 +208,12 @@ describe("the panel app", () => {
       expect(current()).toEqual([]);
     });
 
-    it("keeps the highlight when the map is redrawn", async () => {
+    it("a redraw marks the cursor the extension sends with it", async () => {
       await h.app.receive({ type: "cursor", line: 90 });
-      await showGateway(h, true);
+      await h.app.receive(showMessage("server.py", GATEWAY, true, { cursor: 90 }));
       expect(current()).toEqual(["Gateway.call_tool"]);
+      await h.app.receive(showMessage("server.py", GATEWAY, true, { cursor: null })); // the cursor is in another file
+      expect(current()).toEqual([]);
     });
   });
 
@@ -260,7 +280,7 @@ describe("the panel app", () => {
       await showGateway(h);
       h.el("#zoom-in").dispatchEvent(new MouseEvent("click"));
       const zoomed = h.svg.getAttribute("viewBox");
-      await h.app.receive({ type: "show", fileName: "other.py", fileMap: GATEWAY, keepView: true });
+      await h.app.receive(showMessage("other.py", GATEWAY, true));
       expect(h.svg.getAttribute("viewBox")).not.toBe(zoomed);
     });
 
@@ -295,7 +315,7 @@ describe("the panel app", () => {
       const button = h.el("#imports");
       button.dispatchEvent(new MouseEvent("click"));
       await new Promise((resolve) => setTimeout(resolve, 50)); // the redraw runs asynchronously
-      expect(h.state).toEqual({ imports: true });
+      expect(h.state).toEqual({ imports: true, view: "map" });
       expect(button.getAttribute("aria-pressed")).toBe("true");
       expect(button.textContent).toBe("Hide imports");
       expect(h.svg.querySelectorAll(".kind-external").length).toBeGreaterThan(0);
@@ -394,8 +414,8 @@ describe("the panel app, more", () => {
 
   it("only the newest of two quick drawings is shown and reported", async () => {
     h.sent.length = 0;
-    const first = h.app.receive({ type: "show", fileName: "first.py", fileMap: GATEWAY, keepView: false });
-    const second = h.app.receive({ type: "show", fileName: "second.py", fileMap: GATEWAY, keepView: false });
+    const first = h.app.receive(showMessage("first.py", GATEWAY, false));
+    const second = h.app.receive(showMessage("second.py", GATEWAY, false));
     await Promise.all([first, second]);
     expect(h.sent.filter((m) => m.type === "rendered")).toHaveLength(1);
     expect(h.el("#title").textContent).toBe("second.py");
@@ -404,7 +424,7 @@ describe("the panel app, more", () => {
   it("reports a drawing that fails, with the error for the log", async () => {
     const broken = { ...GATEWAY, calls: [null] } as unknown as FileMap; // passes the message check, breaks the graph
     h.sent.length = 0;
-    await h.app.receive({ type: "show", fileName: "server.py", fileMap: broken, keepView: false });
+    await h.app.receive(showMessage("server.py", broken, false));
     expect(h.sent[0]?.type).toBe("failed");
     expect(h.el("#status").textContent).toBe(
       "PyFlow couldn't draw this file. The details are in the PyFlow output panel.",
@@ -412,12 +432,7 @@ describe("the panel app, more", () => {
   });
 
   it("says so for a file without functions or classes", async () => {
-    await h.app.receive({
-      type: "show",
-      fileName: "empty.py",
-      fileMap: { ...GATEWAY, symbols: [], calls: [] },
-      keepView: false,
-    });
+    await h.app.receive(showMessage("empty.py", { ...GATEWAY, symbols: [], calls: [] }, false));
     expect(h.el("#status").textContent).toBe("No functions or classes in this file.");
   });
 
@@ -426,6 +441,177 @@ describe("the panel app, more", () => {
     await showGateway(h);
     clickOn(h, box(h, "import:mcp"));
     expect(reveals(h)).toEqual([]);
+  });
+});
+
+describe("the flowchart view", () => {
+  let h: Harness;
+  beforeEach(() => {
+    h = start();
+  });
+
+  const renders = (): Extract<ToExtension, { type: "rendered" }>[] =>
+    h.sent.flatMap((m) => (m.type === "rendered" ? [m] : []));
+  /** Wait until the panel has reported `count` drawings (some redraws start from a click, not from a message). */
+  async function rendered(count: number): Promise<Extract<ToExtension, { type: "rendered" }>> {
+    for (let waited = 0; renders().length < count; waited += 10) {
+      if (waited > 3000) throw new Error(`only ${String(renders().length)} drawings, expected ${String(count)}`);
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    }
+    const last = renders().at(-1);
+    if (last === undefined) throw new Error("no drawing");
+    return last;
+  }
+  const ids = (selector: string): (string | null)[] =>
+    [...h.svg.querySelectorAll(selector)].map((e) => e.getAttribute("data-id"));
+  const picker = (): HTMLSelectElement => h.el("#function") as HTMLSelectElement;
+
+  it("the Flowchart button draws the cursor's function, and the choice is remembered", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false, { cursor: 90 }));
+    expect(picker().hidden).toBe(true); // the map is shown first: the picker belongs to the flowchart view
+    h.el("#view-flow").dispatchEvent(new MouseEvent("click"));
+    expect(await rendered(2)).toMatchObject({ view: "flow", flowchart: "Gateway.call_tool", boxes: 17, arrows: 17 });
+    expect(h.state).toEqual({ imports: false, view: "flow" });
+    expect(h.el("#view-flow").getAttribute("aria-pressed")).toBe("true");
+    expect(h.el("#view-map").getAttribute("aria-pressed")).toBe("false");
+    expect((h.el("#imports") as HTMLElement).hidden).toBe(true);
+    expect(picker().hidden).toBe(false);
+    expect(picker().value).toBe("Gateway.call_tool");
+    expect([...picker().options].map((o) => o.value)).toEqual(GATEWAY_FLOWS.functions.map((f) => f.id));
+    expect(h.el("#status").textContent).toBe("Gateway.call_tool · lines 83–109 · 15 steps, 2 decisions");
+    expect(h.svg.getAttribute("aria-label")).toContain("Flowchart");
+    expect(ids(".current")).toEqual(["n4"]); // line 90: the raise
+  });
+
+  it("draws every box with its kind, and marks what awaits", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false, { cursor: 97, view: "flow" }));
+    expect(ids(".step-decision")).toEqual(["n2", "n11"]);
+    expect(ids(".step-raise")).toEqual(["n4", "n12"]);
+    expect(ids(".awaits")).toEqual(["n7", "n8"]);
+    expect(h.svg.querySelectorAll(".step-decision polygon.shape")).toHaveLength(2); // hexagons
+    expect(h.svg.querySelector('[data-id="n7"]')?.textContent).toBe(
+      "async with Client(upstream.target) as clientawait",
+    );
+    const labels = [...h.svg.querySelectorAll(".arrow-label")].map((e) => e.textContent);
+    expect(labels.sort()).toEqual(["no", "no", "raises", "yes", "yes"]);
+  });
+
+  it("starts in the flowchart view when the panel remembered it, at the first function if the cursor isn't in one", async () => {
+    h = start({ imports: false, view: "flow" });
+    await h.app.receive(showMessage("server.py", GATEWAY, false));
+    expect(await rendered(1)).toMatchObject({ view: "flow", flowchart: "Gateway.__init__" });
+  });
+
+  it("follows the cursor into another function, and not when it leaves all functions", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false, { cursor: 90, view: "flow" }));
+    await h.app.receive({ type: "cursor", line: 130 });
+    expect(await rendered(2)).toMatchObject({ flowchart: "_log_call" });
+    expect(picker().value).toBe("_log_call");
+    await h.app.receive({ type: "cursor", line: 57 }); // between functions: keep the last one
+    await h.app.receive({ type: "cursor", line: 132 }); // back in the same function: no redraw needed
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(renders()).toHaveLength(2);
+  });
+
+  it("a function picked in the dropdown stays until the cursor moves into a different function", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false, { cursor: 90, view: "flow" }));
+    picker().value = "_health";
+    picker().dispatchEvent(new Event("change"));
+    expect(await rendered(2)).toMatchObject({ flowchart: "_health" });
+    await h.app.receive({ type: "cursor", line: 95 }); // still in call_tool: the pick stays
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(renders()).toHaveLength(2);
+    await h.app.receive({ type: "cursor", line: 148 }); // into _health: already shown
+    await h.app.receive({ type: "cursor", line: 137 }); // into build_gateway: follow
+    expect(await rendered(3)).toMatchObject({ flowchart: "build_gateway" });
+  });
+
+  it("clicking a box opens its line; the start box opens the def line", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false, { cursor: 90, view: "flow" }));
+    clickOn(h, box(h, "n11"));
+    clickOn(h, box(h, "start"));
+    clickOn(h, box(h, "end")); // nothing to open
+    expect(reveals(h)).toEqual([100, 83]);
+  });
+
+  it("hovering a box shows its code and lights its arrows; an arrow's card says what it means", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false, { cursor: 90, view: "flow" }));
+    pointer(box(h, "n2").querySelector(".shape") ?? h.svg, "pointermove", 100, 100);
+    expect([...h.el("#card").children].map((c) => c.textContent)).toEqual([
+      "Decision",
+      "line 88",
+      "if upstream is None",
+      "click to open",
+    ]);
+    expect(ids(".lit").sort()).toEqual(["a1", "a2", "a4", "n1", "n2", "n3", "n5"]);
+    pointer(box(h, "a2").querySelector("path") ?? h.svg, "pointermove", 120, 140);
+    expect([...h.el("#card").children].map((c) => c.textContent)).toEqual([
+      "if upstream is None → _log_call(correlation_id, params.name, …", // long code is cut at 40 characters
+      "yes",
+      "taken when the condition is true",
+    ]);
+  });
+
+  it("search finds boxes by their code", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false, { cursor: 90, view: "flow" }));
+    const search = h.el("#search") as HTMLInputElement;
+    search.value = "_log_call";
+    search.dispatchEvent(new Event("input"));
+    expect(ids(".match")).toEqual(["n3", "n14"]);
+  });
+
+  it("double-clicking a function in the file map opens its flowchart", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false));
+    pointer(box(h, "_all_tools").querySelector("rect") ?? h.svg, "pointermove", 100, 100);
+    expect(h.el("#card").textContent).toContain("double-click for its flowchart");
+    clickOn(h, box(h, "_all_tools"));
+    clickOn(h, box(h, "_all_tools"));
+    expect(await rendered(2)).toMatchObject({ view: "flow", flowchart: "_all_tools" });
+    expect(reveals(h)).toEqual([112]); // the first click opened the function, the second didn't open it again
+  });
+
+  it("double-clicking a class does nothing more than two clicks", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false));
+    clickOn(h, box(h, "Gateway"));
+    clickOn(h, box(h, "Gateway"));
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(renders()).toHaveLength(1);
+    expect(reveals(h).length).toBe(2);
+  });
+
+  it("the File map button goes back to the map", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false, { view: "flow" }));
+    h.el("#view-map").dispatchEvent(new MouseEvent("click"));
+    expect(await rendered(2)).toMatchObject({ view: "map", flowchart: null });
+    expect(picker().hidden).toBe(true);
+    expect(h.state).toEqual({ imports: false, view: "map" });
+  });
+
+  it("a save keeps the function shown, a different file starts at its cursor's function", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false, { cursor: 90, view: "flow" }));
+    picker().value = "_health";
+    picker().dispatchEvent(new Event("change"));
+    await rendered(2);
+    await h.app.receive(showMessage("server.py", GATEWAY, true, { cursor: 90 }));
+    expect(renders().at(-1)).toMatchObject({ flowchart: "_health" });
+    await h.app.receive(showMessage("other.py", GATEWAY, false, { cursor: 130 }));
+    expect(renders().at(-1)).toMatchObject({ flowchart: "_log_call" });
+  });
+
+  it("says so for a file without functions", async () => {
+    const none: FileFlowcharts = { ...GATEWAY_FLOWS, functions: [] };
+    await h.app.receive(showMessage("empty.py", GATEWAY, false, { flowcharts: none, view: "flow" }));
+    expect(h.el("#status").textContent).toBe("No functions in this file, so there's no flowchart to draw.");
+    expect(renders().at(-1)).toMatchObject({ view: "flow", flowchart: null, boxes: 0, arrows: 0 });
+    expect(picker().disabled).toBe(true);
+    h.el("#fit").dispatchEvent(new MouseEvent("click")); // nothing to fit: no error
+  });
+
+  it("an error about another file empties the function list", async () => {
+    await h.app.receive(showMessage("server.py", GATEWAY, false, { view: "flow" }));
+    await h.app.receive({ type: "error", fileName: "bad.py", text: "bad.py isn't valid Python", keepDrawing: false });
+    expect(picker().options).toHaveLength(0);
+    expect(h.svg.querySelectorAll(".step")).toHaveLength(0);
   });
 });
 

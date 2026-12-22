@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import { fileMapToGraph } from "../../src/webview/graph";
 import { boxWidth, layoutGraph, type Point, type Scene, type SceneBox } from "../../src/webview/layout";
-import { golden } from "./graph.test";
+import { golden } from "./golden";
 
 const TOLERANCE = 1.5; // px: elkjs puts an arrow's end exactly on the border
 

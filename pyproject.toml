@@ -22,6 +22,7 @@ test = [
     "pytest>=8.3",
     "pytest-cov>=6.0",
     "jsonschema>=4.23", # checks the analyzer's JSON against schema/*.schema.json
+    "referencing>=0.35", # lets analysis-1 refer to the other schemas by file name (imported by the tests)
 ]
 # the full development toolchain, used on the newest Python. Not installed on 3.10: some of these tools' own
 # dependencies have security fixes only for Python 3.11+ (filelock: fixed versions require >=3.11), and users never

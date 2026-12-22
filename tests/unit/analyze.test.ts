@@ -48,11 +48,12 @@ function writeScratch(name: string, content: string | Buffer): string {
 }
 
 describe("Analyzer.analyze with the real Python", () => {
-  it("returns the file map of a real file", async () => {
+  it("returns the file map and the flowcharts of a real file", async () => {
     const outcome = await new Analyzer().analyze(request());
     expect(outcome.kind).toBe("ok");
     if (outcome.kind !== "ok") return;
-    expect(outcome.fileMap.symbols.map((s) => s.id)).toContain("Gateway.call_tool");
+    expect(outcome.analysis.fileMap.symbols.map((s) => s.id)).toContain("Gateway.call_tool");
+    expect(outcome.analysis.flowcharts.functions.map((f) => f.id)).toContain("Gateway.call_tool");
     expect(atLeast(outcome.python, [3, 10])).toBe(true);
   });
 

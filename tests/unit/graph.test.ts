@@ -1,18 +1,8 @@
-import { readFileSync } from "node:fs";
-import path from "node:path";
-
 import { describe, expect, it } from "vitest";
 
-import { type FileMap, parseAnalyzerOutput } from "../../src/analyzer/protocol";
+import type { FileMap } from "../../src/analyzer/protocol";
 import { fileMapToGraph, type MapGraph, type MapNode, MODULE_NODE, packageOf } from "../../src/webview/graph";
-
-const EXPECTED = path.join(import.meta.dirname, "../fixtures/expected");
-
-export function golden(name: string): FileMap {
-  const parsed = parseAnalyzerOutput(readFileSync(path.join(EXPECTED, `${name}.filemap.json`), "utf8"));
-  if (!parsed.ok) throw new Error(`${name}: not a file map`);
-  return parsed.fileMap;
-}
+import { golden } from "./golden";
 
 function find(graph: MapGraph, id: string): MapNode {
   const search = (nodes: MapNode[]): MapNode | undefined => {

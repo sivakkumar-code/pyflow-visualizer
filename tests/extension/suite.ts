@@ -25,6 +25,8 @@ interface DebugState {
   renders: number;
   cursorLine: number | null;
   error: string | null;
+  view: "map" | "flow" | null;
+  flowchart: string | null;
 }
 
 /** The panel's state, from the hidden pyflow.debugState command (the test can't see inside the panel itself). */
@@ -90,6 +92,7 @@ const checks: [string, () => Promise<void>][] = [
     async () => {
       const commands = await vscode.commands.getCommands(true);
       assert.ok(commands.includes("pyflow.show"));
+      assert.ok(commands.includes("pyflow.showFlowchart"));
     },
   ],
   [
@@ -186,6 +189,40 @@ const checks: [string, () => Promise<void>][] = [
       await open("sample.py");
       await waitFor(() => debugState()?.file?.endsWith("sample.py") === true, "the map follows to sample.py");
       assert.deepEqual(pyflowTabs(), ["PyFlow: sample.py"]);
+    },
+  ],
+  [
+    "Show Flowchart draws the flowchart of the function the cursor is in",
+    async () => {
+      const editor = await vscode.window.showTextDocument(workspaceFile("shapes.py"));
+      editor.selection = new vscode.Selection(2, 4, 2, 4); // line 3: inside Shape.area
+      const message = await vscode.commands.executeCommand<ShowMessage | undefined>("pyflow.showFlowchart");
+      assert.equal(message?.kind, "info");
+      await waitFor(
+        () => debugState()?.view === "flow" && debugState()?.flowchart === "Shape.area",
+        "the flowchart of Shape.area",
+      );
+    },
+  ],
+  [
+    "the flowchart follows the cursor into another function",
+    async () => {
+      const editor = await vscode.window.showTextDocument(workspaceFile("shapes.py"));
+      editor.selection = new vscode.Selection(9, 4, 9, 4); // line 10: inside total
+      await waitFor(() => debugState()?.flowchart === "total", "the flowchart of total");
+    },
+  ],
+  [
+    "PyFlow: Show keeps the flowchart view, at the new file's function",
+    async () => {
+      const document = await open("sample.py");
+      const editor = await vscode.window.showTextDocument(document);
+      editor.selection = new vscode.Selection(1, 4, 1, 4); // line 2: inside greet
+      assert.equal((await runShow())?.kind, "info");
+      await waitFor(
+        () => debugState()?.view === "flow" && debugState()?.flowchart === "greet",
+        "the flowchart of greet",
+      );
     },
   ],
   [

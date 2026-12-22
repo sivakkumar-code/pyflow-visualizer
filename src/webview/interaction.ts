@@ -139,6 +139,14 @@ export function isClick(down: { x: number; y: number }, up: { x: number; y: numb
   return Math.hypot(up.x - down.x, up.y - down.y) < CLICK_TOLERANCE_PX;
 }
 
+/** Two clicks on the same thing within this many milliseconds are a double-click. */
+export const DOUBLE_CLICK_MS = 450;
+
+/** Is this click (on `id`, at `time` ms) the second half of a double-click? */
+export function isDoubleClick(previous: { id: string; time: number } | null, id: string, time: number): boolean {
+  return previous?.id === id && time - previous.time <= DOUBLE_CLICK_MS;
+}
+
 export interface Rect {
   left: number;
   top: number;

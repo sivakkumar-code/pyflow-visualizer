@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/sivakkumar-code/pyflow-visualizer/schema/analysis-1.schema.json",
+  "title": "PyFlow analysis, version 1",
+  "description": "The file map and the flowcharts of one Python file, from one read of the file. Produced by `python -m pyflow_analyzer analyze PATH`; this is what the extension runs.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "analyzer", "filemap", "flowcharts"],
+  "properties": {
+    "schema": { "const": "pyflow.analysis/1" },
+    "analyzer": { "type": "string" },
+    "filemap": { "$ref": "filemap-1.schema.json" },
+    "flowcharts": { "$ref": "flowchart-1.schema.json" }
+  }
+}

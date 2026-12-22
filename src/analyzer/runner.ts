@@ -14,7 +14,7 @@ export const PYTHON_FLAGS = ["-B", "-E", "-s", "-S"] as const;
 export interface RunOptions {
   python: string; // the interpreter: a path, or a command on PATH such as "python3"
   analyzerDir: string; // the folder that contains the pyflow_analyzer package (also the working folder)
-  args: readonly string[]; // after the flags, e.g. ["-m", "pyflow_analyzer", "filemap", file]
+  args: readonly string[]; // after the flags, e.g. ["-m", "pyflow_analyzer", "analyze", file]
   timeoutMs: number;
   maxOutputBytes: number;
 }
