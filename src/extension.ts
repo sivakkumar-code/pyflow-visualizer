@@ -118,6 +118,12 @@ class PyFlow {
       return;
     }
     this.followTimer = setTimeout(() => {
+      // check again: in the meantime a command may have started reading this file (open a file, run "PyFlow: Show"
+      // at once); a second read would replace the command's, and the command would report "skipped"
+      if ((this.heading ?? FileMapPanel.shownFile())?.toString() === document.uri.toString()) {
+        this.sendCursor(vscode.window.activeTextEditor);
+        return;
+      }
       void this.refresh(document, "follow");
     }, FOLLOW_DELAY_MS);
   }

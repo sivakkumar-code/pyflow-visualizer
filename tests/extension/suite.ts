@@ -105,7 +105,7 @@ const checks: [string, () => Promise<void>][] = [
         kind: "info",
         text: "PyFlow: showing sample.py: 0 classes, 1 function or method, and 1 call (1 to code in this file).",
       });
-      assert.deepEqual(pyflowTabs(), ["PyFlow: sample.py"]);
+      await waitFor(() => pyflowTabs().join() === "PyFlow: sample.py", "the tab titled sample.py");
     },
   ],
   [
@@ -115,7 +115,7 @@ const checks: [string, () => Promise<void>][] = [
       const message = await runShow();
       assert.equal(message?.kind, "info");
       assert.match(message.text, /^PyFlow: showing shapes\.py: 1 class, 3 functions and methods/);
-      assert.deepEqual(pyflowTabs(), ["PyFlow: shapes.py"]);
+      await waitFor(() => pyflowTabs().join() === "PyFlow: shapes.py", "the tab titled shapes.py");
     },
   ],
   [
@@ -188,7 +188,8 @@ const checks: [string, () => Promise<void>][] = [
     async () => {
       await open("sample.py");
       await waitFor(() => debugState()?.file?.endsWith("sample.py") === true, "the map follows to sample.py");
-      assert.deepEqual(pyflowTabs(), ["PyFlow: sample.py"]);
+      // VS Code's tab list learns the panel's new title a moment later than the panel itself
+      await waitFor(() => pyflowTabs().join() === "PyFlow: sample.py", "the tab titled sample.py");
     },
   ],
   [
@@ -201,7 +202,7 @@ const checks: [string, () => Promise<void>][] = [
       await open("shapes.py"); // back before that reading finishes
       await new Promise((resolve) => setTimeout(resolve, 2000)); // let anything still running finish
       await waitFor(() => debugState()?.file?.endsWith("shapes.py") === true, "the panel back on shapes.py");
-      assert.deepEqual(pyflowTabs(), ["PyFlow: shapes.py"]);
+      await waitFor(() => pyflowTabs().join() === "PyFlow: shapes.py", "the tab titled shapes.py");
     },
   ],
   [
